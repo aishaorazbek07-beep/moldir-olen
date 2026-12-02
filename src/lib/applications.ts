@@ -38,7 +38,10 @@ export interface AdultDetails {
   kind: 'adult';
   birthYear: number;
   email: string;
+  /** Әлеуметтік желі — в договоре Мөлдір өлең. */
   social: string;
+  /** Шығармашылық бағыты — в договоре Мөлдір әуен. */
+  direction: string;
 }
 
 export interface StudentDetails {
@@ -168,8 +171,12 @@ export function validateApplication(
     }
     const email = text(body.email, 160);
     if (email && !isEmail(email)) return { ok: false, error: 'Электрондық поштаны дұрыс жазыңыз' };
-    const social = text(body.social, 200);
-    details = { kind: 'adult', birthYear, email, social };
+    // У композиторов в договоре вместо соцсети — творческое направление.
+    const songs = project.works === 'songs';
+    const social = songs ? '' : text(body.social, 200);
+    const direction = songs ? text(body.direction, 120) : '';
+    if (songs && direction.length < 2) return { ok: false, error: 'Шығармашылық бағытыңызды жазыңыз' };
+    details = { kind: 'adult', birthYear, email, social, direction };
   }
 
   const bio = text(body.bio, LIMITS.bio.max);

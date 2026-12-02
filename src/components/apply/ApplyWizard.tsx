@@ -6,7 +6,7 @@ import { ageOn, isEmail, isHttpUrl, LIMITS, PHOTO_COUNT, todayKz } from '@/lib/a
 import { consentCount } from '@/lib/contract';
 import { contractValues } from '@/lib/contract-values';
 import { tenge } from '@/lib/format';
-import { normalizePhone } from '@/lib/phone';
+import { formatPhoneForDisplay, normalizePhone } from '@/lib/phone';
 import { projectTitle, type Project } from '@/lib/projects';
 import { REGIONS } from '@/lib/regions';
 import { Celebrate } from '../Celebrate';
@@ -43,6 +43,7 @@ interface Draft {
   birthYear: string;
   email: string;
   social: string;
+  direction: string;
   // школьники
   birthDate: string;
   school: string;
@@ -60,6 +61,7 @@ const EMPTY_DRAFT: Draft = {
   birthYear: '',
   email: '',
   social: '',
+  direction: '',
   birthDate: '',
   school: '',
   grade: '',
@@ -97,6 +99,7 @@ export function ApplyWizard({
   const [created, setCreated] = useState<{ id: number; token: string; payUrl: string } | null>(null);
   const [payer, setPayer] = useState({ name: '', phone: '+7 ' });
   const [payOpened, setPayOpened] = useState(false);
+  const [copied, setCopied] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Черновик текста переживает обновление страницы. Фото и подписи — нет:
@@ -149,6 +152,7 @@ export function ApplyWizard({
         return 'Туған жылын дұрыс жазыңыз';
       }
       if (draft.email.trim() && !isEmail(draft.email.trim())) return 'Электрондық поштаны дұрыс жазыңыз';
+      if (isSongs && draft.direction.trim().length < 2) return 'Шығармашылық бағытыңызды жазыңыз';
     }
     if (!normalizePhone(draft.phone)) return 'Телефон нөмірін толық енгізіңіз';
     if (draft.bio.trim().length < LIMITS.bio.min) return `Өмірбаян кемінде ${LIMITS.bio.min} таңба болсын`;
@@ -242,7 +246,12 @@ export function ApplyWizard({
                 parentSignature,
                 consents,
               }
-            : { birthYear: draft.birthYear.trim(), email: draft.email.trim(), social: draft.social.trim() }),
+            : {
+                birthYear: draft.birthYear.trim(),
+                email: draft.email.trim(),
+                social: draft.social.trim(),
+                direction: draft.direction.trim(),
+              }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -299,6 +308,16 @@ export function ApplyWizard({
 
   // --- разметка ------------------------------------------------------------
   const payLink = created?.payUrl ?? payUrl;
+  // Ссылка вида wa.me/7701… — значит, платят переводом на Kaspi Gold по этому номеру.
+  const waNumber = /^https?:\/\/(?:www\.)?wa\.me\/(\d{10,15})/.exec(payLink)?.[1] ?? null;
+  const waPhone = waNumber ? formatPhoneForDisplay(normalizePhone(waNumber) ?? waNumber) : '';
+  const waHref = waNumber
+    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
+        `Сәлеметсіз бе! «${projectTitle(project)}» жобасына өтінім тапсырдым` +
+          (created ? `, өтінім нөмірі ${created.id}` : '') +
+          `. Қатысу жарнасын (${tenge(price)}) Kaspi Gold-қа аудардым. Аты-жөні: ${draft.fullName.trim()}.`,
+      )}`
+    : '';
   const values = contractValues(
     {
       fullName: draft.fullName,
@@ -307,6 +326,7 @@ export function ApplyWizard({
       birthYear: draft.birthYear,
       email: draft.email,
       social: draft.social,
+      direction: draft.direction,
       birthDate: draft.birthDate,
       age: age ?? '',
       school: draft.school,
@@ -479,15 +499,28 @@ export function ApplyWizard({
                   onChange={(e) => set('email', e.target.value)}
                 />
               </Field>
-              <Field id="ap-social" label="Әлеуметтік желідегі парақшасы" optional>
-                <input
-                  id="ap-social"
-                  type="text"
-                  placeholder="instagram.com/..."
-                  value={draft.social}
-                  onChange={(e) => set('social', e.target.value)}
-                />
-              </Field>
+              {isSongs ? (
+                // В договоре Мөлдір әуен вместо соцсети — творческое направление.
+                <Field id="ap-direction" label="Шығармашылық бағыты">
+                  <input
+                    id="ap-direction"
+                    type="text"
+                    placeholder="Эстрада, этно, классика, бардтық ән..."
+                    value={draft.direction}
+                    onChange={(e) => set('direction', e.target.value)}
+                  />
+                </Field>
+              ) : (
+                <Field id="ap-social" label="Әлеуметтік желідегі парақшасы" optional>
+                  <input
+                    id="ap-social"
+                    type="text"
+                    placeholder="instagram.com/..."
+                    value={draft.social}
+                    onChange={(e) => set('social', e.target.value)}
+                  />
+                </Field>
+              )}
               <BioField value={draft.bio} onChange={(v) => set('bio', v)} />
             </Pane>
           )
@@ -619,15 +652,57 @@ export function ApplyWizard({
 
             {payLink ? (
               <>
-                <a
-                  className={`btn btn-tone btn-block${payOpened ? ' is-done' : ''}`}
-                  href={payLink}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  onClick={() => setPayOpened(true)}
-                >
-                  {payOpened ? 'Төлем беті ашылды' : `${tenge(price)} төлеу`}
-                </a>
+                {waNumber ? (
+                  // Пока нет ссылки ИП: перевод на Kaspi Gold по номеру заказчицы
+                  // и сообщение ей в WhatsApp — уже с номером заявки.
+                  <div className="gold-pay">
+                    <p className="gold-pay-title">Kaspi Gold аударымы</p>
+                    <ol className="gold-steps">
+                      <li>
+                        <span>Kaspi-де «Аударымдар» → «Kaspi клиентіне» бөліміне өтіңіз.</span>
+                      </li>
+                      <li>
+                        <span>Нөмір:</span>
+                        <b className="gold-phone">{waPhone}</b>
+                        <button
+                          type="button"
+                          className="copy-btn"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(`+${waNumber}`).then(() => setCopied(true));
+                          }}
+                        >
+                          {copied ? 'Көшірілді' : 'Көшіру'}
+                        </button>
+                      </li>
+                      <li>
+                        <span>Сомасы:</span>
+                        <b>{tenge(price)}</b>
+                      </li>
+                      <li>
+                        <span>Аударған соң чекті WhatsApp-қа жіберіңіз.</span>
+                      </li>
+                    </ol>
+                    <a
+                      className={`btn btn-tone btn-block${payOpened ? ' is-done' : ''}`}
+                      href={waHref}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      onClick={() => setPayOpened(true)}
+                    >
+                      {payOpened ? 'WhatsApp ашылды' : 'WhatsApp-қа жазу'}
+                    </a>
+                  </div>
+                ) : (
+                  <a
+                    className={`btn btn-tone btn-block${payOpened ? ' is-done' : ''}`}
+                    href={payLink}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    onClick={() => setPayOpened(true)}
+                  >
+                    {payOpened ? 'Төлем беті ашылды' : `${tenge(price)} төлеу`}
+                  </a>
+                )}
 
                 <div className={`after-pay${payOpened ? ' open' : ''}`}>
                   <p className="after-pay-title">Төлегеннен кейін толтырыңыз</p>

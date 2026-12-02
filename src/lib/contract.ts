@@ -1,50 +1,22 @@
+import { CONTRACT_AUEN } from './contract-auen';
 import { CONTRACT_OLEN } from './contract-olen';
 import { CONTRACT_OQUSHY } from './contract-oqushy';
-import { tenge } from './format';
-import { projectTitle, type Project } from './projects';
+import type { Project, ProjectSlug } from './projects';
+
+/** Договоры заказчицы — по одному на проект. */
+const CONTRACTS: Record<ProjectSlug, string> = {
+  olen: CONTRACT_OLEN,
+  oqushy: CONTRACT_OQUSHY,
+  auen: CONTRACT_AUEN,
+};
 
 /**
- * Черновой текст согласия для проекта, договор которого заказчица ещё не прислала
- * (сейчас — Мөлдір әуен). Показывается, только если в админке поле договора пустое.
+ * Договор, который видит человек. Текст из админки важнее (если заказчица его
+ * поменяет); пока поле пустое — её договор для этого проекта.
  */
-export function draftContract(project: Project, price: number): string {
-  const works = project.works === 'songs' ? 'әндер' : 'өлеңдер';
-
-  return [
-    '«МӨЛДІР ӘЛЕМ» ШЫҒАРМАШЫЛЫҚ ОРТАЛЫҒЫ',
-    `«${projectTitle(project).toUpperCase()}» ЖОБАСЫНА ҚАТЫСУ КЕЛІСІМІ`,
-    '',
-    '1. Қатысушы туралы мәлімет',
-    'Аты-жөні: ____',
-    'Туған жылы: ____',
-    'Қала/облыс: ____',
-    'Телефон нөмірі: ____',
-    'Электрондық пошта: ____',
-    'Әлеуметтік желідегі парақшасы: ____',
-    '',
-    '2. Келісім',
-    '2.1. Өтінімде көрсеткен мәліметтерімнің шын екенін растаймын.',
-    `2.2. Жіберген ${works} — өзімнің шығармаларым.`,
-    '2.3. Фотосуреттерім мен шығармаларымды жоба аясында жариялауға келісемін.',
-    `2.4. Қатысу жарнасы — ${tenge(price)}. Төлем ИП сілтемесі арқылы жасалады.`,
-    '2.5. Жоба ережелерімен таныстым және оларды сақтауға міндеттенемін.',
-    '',
-    '3. Тараптардың растауы',
-    'Қатысушының аты-жөні: ____',
-    'Қолы: ____',
-    'Күні: ____',
-  ].join('\n');
-}
-
-/**
- * Договор, который видит человек. Своя версия из админки важнее; если её нет —
- * текст заказчицы для проекта, иначе черновик.
- */
-export function contractFor(project: Project, price: number, custom: string): string {
+export function contractFor(project: Project, _price: number, custom: string): string {
   if (custom.trim()) return custom.trim();
-  if (project.slug === 'olen') return CONTRACT_OLEN;
-  if (project.slug === 'oqushy') return CONTRACT_OQUSHY;
-  return draftContract(project, price);
+  return CONTRACTS[project.slug];
 }
 
 export interface ContractValues {
@@ -58,6 +30,8 @@ export interface ContractValues {
   phone: string;
   email: string;
   social: string;
+  /** Шығармашылық бағыты — у композиторов. */
+  direction: string;
   parentName: string;
   date: string;
   signed: boolean;
@@ -88,6 +62,7 @@ function fieldKey(label: string, party: Party): FieldKey | null {
   if (l === 'телефон нөмірі' || l === 'байланыс телефоны' || l === 'телефоны' || l === 'телефон') return 'phone';
   if (l === 'электрондық пошта' || l === 'email') return 'email';
   if (l === 'әлеуметтік желідегі парақшасы') return 'social';
+  if (l === 'шығармашылық бағыты') return 'direction';
   if (l === 'күні') return 'date';
   return null;
 }

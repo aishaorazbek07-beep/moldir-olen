@@ -128,8 +128,17 @@ export function ApplicationsTab({ apps, busy, send }: { apps: ApplicationRow[]; 
                           <dd>{a.details.birthYear}</dd>
                           <dt>Почта</dt>
                           <dd>{a.details.email ? <a href={`mailto:${a.details.email}`}>{a.details.email}</a> : '—'}</dd>
-                          <dt>Соцсеть</dt>
-                          <dd>{a.details.social || '—'}</dd>
+                          {a.details.direction ? (
+                            <>
+                              <dt>Направление</dt>
+                              <dd>{a.details.direction}</dd>
+                            </>
+                          ) : (
+                            <>
+                              <dt>Соцсеть</dt>
+                              <dd>{a.details.social || '—'}</dd>
+                            </>
+                          )}
                         </>
                       ) : null}
                       {a.details?.kind === 'student' ? (

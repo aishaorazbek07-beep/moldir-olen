@@ -19,6 +19,7 @@ export interface ContractSource {
   parentName?: string;
   email?: string;
   social?: string;
+  direction?: string;
 }
 
 /**
@@ -42,6 +43,7 @@ export function contractValues(
     phone: phone ? formatPhoneForDisplay(phone) : '',
     email: (src.email ?? '').trim(),
     social: (src.social ?? '').trim(),
+    direction: (src.direction ?? '').trim(),
     parentName: (src.parentName ?? '').trim(),
     date: dotDate(todayIso),
     signed: marks.signed,

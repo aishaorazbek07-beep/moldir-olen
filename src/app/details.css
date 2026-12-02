@@ -184,6 +184,17 @@ html { scrollbar-color: #a7782f #080c24; }
 .wax-mark { width: 46px; height: 46px; filter: brightness(0.35) sepia(1) saturate(1.5); }
 @keyframes stamp { from { transform: scale(2.4); opacity: 0; } 55% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 
+/* перевод на Kaspi Gold: шаги и номер, который можно скопировать */
+.gold-pay { padding: 18px 16px 16px; margin-bottom: 4px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(228, 188, 106, 0.08), rgba(8, 12, 36, 0.4)); }
+.gold-pay-title { margin-bottom: 12px; font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; text-align: center; color: var(--tone-hi); }
+.gold-steps { list-style: none; counter-reset: gs; display: grid; gap: 10px; margin-bottom: 16px; }
+.gold-steps li { counter-increment: gs; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 34px; font-size: 0.92rem; color: var(--silk-2); }
+.gold-steps li::before { content: counter(gs); position: absolute; left: 0; top: 50%; width: 22px; height: 22px; display: grid; place-items: center; translate: 0 -50%; font-size: 0.72rem; font-weight: 800; color: var(--night); background: var(--tone); border-radius: 50%; }
+.gold-steps b { font-family: var(--f-display); font-size: 1.3rem; font-weight: 600; color: var(--tone-hi); }
+.gold-phone { letter-spacing: 0.02em; }
+.copy-btn { padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: var(--tone-hi); background: rgba(8, 12, 36, 0.6); border: 1px solid var(--line); cursor: pointer; transition: border-color 0.3s; }
+.copy-btn:hover { border-color: var(--tone); }
+
 .field-row { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
 .auto-value { display: block; padding: 13px 10px; text-align: center; font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; color: var(--tone-hi); border: 1px dashed var(--line); }
 

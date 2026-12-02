@@ -49,7 +49,7 @@ describe('validateApplication: взрослые', () => {
     if (r.ok) {
       expect(r.value.phone).toBe('87012345678');
       expect(r.value.photos).toHaveLength(3);
-      expect(r.value.details).toEqual({ kind: 'adult', birthYear: 1998, email: '', social: '' });
+      expect(r.value.details).toEqual({ kind: 'adult', birthYear: 1998, email: '', social: '', direction: '' });
     }
   });
 
@@ -85,10 +85,18 @@ describe('validateApplication: взрослые', () => {
   });
 
   it('стихи обязательны для Мөлдір өлең, ссылки — для Мөлдір әуен', () => {
+    const song = { direction: 'Эстрада', works: '' };
     expect(validateApplication(olen, valid({ works: 'қысқа' }), TODAY).ok).toBe(false);
-    expect(validateApplication(auen, valid({ works: '', links: [] }), TODAY).ok).toBe(false);
-    expect(validateApplication(auen, valid({ works: '', links: ['https://youtu.be/abc'] }), TODAY).ok).toBe(true);
-    expect(validateApplication(auen, valid({ links: ['javascript:alert(1)'] }), TODAY).ok).toBe(false);
+    expect(validateApplication(auen, valid({ ...song, links: [] }), TODAY).ok).toBe(false);
+    expect(validateApplication(auen, valid({ ...song, links: ['https://youtu.be/abc'] }), TODAY).ok).toBe(true);
+    expect(validateApplication(auen, valid({ ...song, links: ['javascript:alert(1)'] }), TODAY).ok).toBe(false);
+  });
+
+  it('у композиторов творческое направление обязательно, соцсеть не хранится', () => {
+    const base = { works: '', links: ['https://youtu.be/abc'], social: 'instagram.com/x' };
+    expect(validateApplication(auen, valid({ ...base, direction: '' }), TODAY).ok).toBe(false);
+    const r = validateApplication(auen, valid({ ...base, direction: 'Этно' }), TODAY);
+    expect(r.ok && r.value.details).toEqual({ kind: 'adult', birthYear: 1998, email: '', social: '', direction: 'Этно' });
   });
 
   it('короткая биография, имя и неверный телефон — отказ', () => {
@@ -140,8 +148,23 @@ describe('договоры заказчицы', () => {
   it('у каждого проекта свой текст', () => {
     expect(contractFor(olen, 50_000, '')).toContain('«МӨЛДІР ӨЛЕҢ» ҰЛТТЫҚ ЖОБАСЫНА');
     expect(contractFor(oqushy, 25_000, '')).toContain('«МӨЛДІР ӨЛЕҢ. ОҚУШЫЛАР»');
-    expect(contractFor(auen, 50_000, '')).toContain('МӨЛДІР ӘУЕН');
+    expect(contractFor(auen, 50_000, '')).toContain('«МӨЛДІР ӘУЕН» САЗГЕРЛЕР ЖОБАСЫНА');
     expect(contractFor(olen, 50_000, 'Свой текст')).toBe('Свой текст');
+  });
+
+  it('в договоре Мөлдір әуен заполняется творческое направление', () => {
+    const text = fillContract(
+      contractFor(auen, 50_000, ''),
+      contractValues(
+        { fullName: 'Ерлан Сәбитұлы', phone: '87012345678', region: 'Алматы қаласы', birthYear: 1990, direction: 'Этно' },
+        { signed: true, parentSigned: false, consents: [] },
+        TODAY,
+      ),
+    );
+    expect(text).toContain('Шығармашылық бағыты: Этно');
+    expect(text).toContain('Туған жылы: 1990');
+    expect(text).toContain('Қолы: электрондық қолтаңба қойылды');
+    expect(text).not.toContain('____');
   });
 
   it('у школьников три галочки родителя', () => {

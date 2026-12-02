@@ -99,7 +99,7 @@ export function PhotoLayer({ className = '', focus = '50% 50%' }: { className?: 
 export function WaxSeal() {
   return (
     <span className="wax-seal" aria-hidden="true">
-      <RingText text="ҚОЛ ҚОЙЫЛДЫ ✦ МӨЛДІР ӘЛЕМ ✦ " className="wax-ring" />
+      <RingText text="ҚАБЫЛДАНДЫ ✦ ҚОЛ ҚОЙЫЛДЫ ✦ " className="wax-ring" />
       <EmblemMark className="wax-mark" />
     </span>
   );

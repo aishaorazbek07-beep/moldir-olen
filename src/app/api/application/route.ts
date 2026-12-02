@@ -63,7 +63,7 @@ export async function POST(req: Request) {
           phone: v.phone,
           region: v.region,
           ...(d.kind === 'adult'
-            ? { birthYear: d.birthYear, email: d.email, social: d.social }
+            ? { birthYear: d.birthYear, email: d.email, social: d.social, direction: d.direction }
             : { birthDate: d.birthDate, age: d.age, school: d.school, grade: d.grade, parentName: d.parentName }),
         },
         {

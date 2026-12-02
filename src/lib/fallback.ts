@@ -1,4 +1,5 @@
-﻿import type { SiteSettings, TeamRecord } from './content';
+﻿import { DEFAULT_PAY_URL } from './config';
+import type { SiteSettings, TeamRecord } from './content';
 
 /**
  * Резервная копия содержимого на случай, когда база недоступна.
@@ -65,8 +66,8 @@ duelsTitle: 'Алдағы дуэльдер',
   footerVerse: 'Өлең – өлмейді, сөз – жоғалмайды.\nСебебі ол – халықпен бірге мәңгі жасайды.',
   firstDuelLabel: 'Алғашқы дуэль',
   projects: {
-    olen: { price: 50_000, payUrl: '', open: true, contract: '' },
-    oqushy: { price: 25_000, payUrl: '', open: true, contract: '' },
-    auen: { price: 50_000, payUrl: '', open: true, contract: '' },
+    olen: { price: 50_000, payUrl: DEFAULT_PAY_URL, open: true, contract: '' },
+    oqushy: { price: 25_000, payUrl: DEFAULT_PAY_URL, open: true, contract: '' },
+    auen: { price: 50_000, payUrl: DEFAULT_PAY_URL, open: true, contract: '' },
   },
 };

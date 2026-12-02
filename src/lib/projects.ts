@@ -99,6 +99,6 @@ export function requirements(project: Project): Array<{ title: string; text: str
           : 'Өлеңдеріңізді сайтқа тікелей жазасыз.',
     },
     { title: 'Келісім шарт', text: 'Шартпен танысып, экранда қол қоясыз.' },
-    { title: 'Төлем', text: 'Қатысу жарнасын ИП сілтемесі арқылы төлейсіз.' },
+    { title: 'Төлем', text: 'Қатысу жарнасын Kaspi арқылы төлейсіз.' },
   ];
 }

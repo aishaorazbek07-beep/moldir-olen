@@ -1,4 +1,5 @@
 ﻿import { sql } from './db';
+import { DEFAULT_PAY_URL } from './config';
 import { FALLBACK_SETTINGS, FALLBACK_TEAMS } from './fallback';
 import { PROJECTS, type ProjectSlug } from './projects';
 
@@ -223,7 +224,8 @@ duelsTitle: str('duels_title', FALLBACK_SETTINGS.duelsTitle),
               p.slug,
               {
                 price: Number.isFinite(rawPrice) && rawPrice > 0 ? Math.floor(rawPrice) : fallback.price,
-                payUrl: (map.get(`pay_url_${p.slug}`) ?? '').trim(),
+                // Пустое поле в админке — платим по номеру заказчицы (см. DEFAULT_PAY_URL).
+                payUrl: (map.get(`pay_url_${p.slug}`) ?? '').trim() || DEFAULT_PAY_URL,
                 open: bool(`open_${p.slug}` as SettingKey, fallback.open),
                 // Договор хранится как есть: переносы строк в нём настоящие.
                 contract: (map.get(`contract_${p.slug}`) ?? '').trim(),
