@@ -7,6 +7,7 @@ import { Sky } from '@/components/Sky';
 import { TabBar } from '@/components/TabBar';
 import { loadSettings } from '@/lib/content';
 import './globals.css';
+import './details.css';
 
 /**
  * Шрифты с казахскими буквами (ә, ғ, қ, ң, ө, ұ, ү, һ, і живут в cyrillic-ext).

@@ -33,7 +33,19 @@ export function Sky() {
 
     addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => removeEventListener('scroll', onScroll);
+
+    // Мягкий свет за курсором — только для мыши, на телефоне его нет.
+    const fine = matchMedia('(pointer: fine)').matches;
+    const onMove = (e: PointerEvent) => {
+      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+    };
+    if (fine) addEventListener('pointermove', onMove, { passive: true });
+
+    return () => {
+      removeEventListener('scroll', onScroll);
+      removeEventListener('pointermove', onMove);
+    };
   }, []);
 
   return (
@@ -46,6 +58,7 @@ export function Sky() {
         <Silk className="sky-silk" />
         <div className="sky-grain" />
       </div>
+      <div className="cursor-light" aria-hidden="true" />
       <div className="thread" ref={threadRef} aria-hidden="true" />
     </>
   );

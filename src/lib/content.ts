@@ -2,6 +2,12 @@
 import { FALLBACK_SETTINGS, FALLBACK_TEAMS } from './fallback';
 import { PROJECTS, type ProjectSlug } from './projects';
 
+/** Снимки городов, которые лежат в public в двух ширинах (400 и 640). */
+const CITY_PHOTOS: Record<string, string> = {
+  astana: '/astana-640.webp',
+  pavlodar: '/pavlodar-640.webp',
+};
+
 /** Настройки одного проекта: взнос, ссылка ИП, открыт ли приём, текст договора. */
 export interface ProjectSettings {
   price: number;
@@ -145,7 +151,8 @@ export async function loadTeams(includeHidden = false): Promise<{ teams: TeamRec
         kaspiUrl: r.kaspi_url,
         displayOrder: r.display_order,
         isActive: r.is_active,
-        imageUrl: r.image_url ?? '',
+        // Снимок из админки важнее; если его нет — свой, уже сжатый, из public.
+        imageUrl: r.image_url || CITY_PHOTOS[r.slug] || '',
       })),
       ok: true,
     };

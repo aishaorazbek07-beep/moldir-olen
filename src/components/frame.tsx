@@ -26,18 +26,28 @@ export function Facet({
   );
 }
 
-/** Заголовок раздела: орнамент вместо надзаголовка, затем заголовок и пояснение. */
+/**
+ * Заголовок раздела: орнамент вместо надзаголовка, затем заголовок и пояснение.
+ * За заголовком — крупное контурное слово-фон, как тиснение на обложке.
+ */
 export function SectionHead({
   title,
   lead,
+  ghost,
   as: Tag = 'h2',
 }: {
   title: ReactNode;
   lead?: ReactNode;
+  ghost?: string;
   as?: 'h1' | 'h2';
 }) {
   return (
-    <header className="sec-head">
+    <header className={`sec-head${ghost ? ' has-ghost' : ''}`}>
+      {ghost ? (
+        <span className="ghost" aria-hidden="true">
+          {ghost}
+        </span>
+      ) : null}
       <Divider />
       <Tag className="h2">{title}</Tag>
       {lead ? <p className="lead">{lead}</p> : null}

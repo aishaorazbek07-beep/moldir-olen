@@ -30,6 +30,30 @@ export interface ApplicationPhoto {
   data: string;
 }
 
+/**
+ * Анкета из раздела 1 договора. У взрослых и у школьников она разная —
+ * ровно такая, как в договорах заказчицы.
+ */
+export interface AdultDetails {
+  kind: 'adult';
+  birthYear: number;
+  email: string;
+  social: string;
+}
+
+export interface StudentDetails {
+  kind: 'student';
+  birthDate: string;
+  age: number;
+  school: string;
+  grade: string;
+  parentName: string;
+  /** Согласия родителя: участие, данные, фото и видео. Третье — по желанию (п. 8.3 договора). */
+  consents: [boolean, boolean, boolean];
+}
+
+export type ApplicationDetails = AdultDetails | StudentDetails;
+
 export interface ApplicationInput {
   region: string;
   fullName: string;
@@ -39,6 +63,9 @@ export interface ApplicationInput {
   links: string[];
   photos: ApplicationPhoto[];
   signature: string;
+  /** Подпись родителя — только у школьников. */
+  parentSignature: string;
+  details: ApplicationDetails;
 }
 
 export type Validation =
@@ -47,6 +74,8 @@ export type Validation =
 
 const PHOTO_RE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 const SIGNATURE_RE = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function base64Bytes(b64: string): number {
   const padding = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
@@ -66,7 +95,42 @@ export function isHttpUrl(value: string): boolean {
   }
 }
 
-export function validateApplication(project: Project, body: Record<string, unknown>): Validation {
+/** Полных лет на дату today. Обе даты — YYYY-MM-DD. */
+export function ageOn(birthDate: string, today: string): number | null {
+  const b = DATE_RE.exec(birthDate);
+  const t = DATE_RE.exec(today);
+  if (!b || !t) return null;
+  const [by, bm, bd] = [Number(b[1]), Number(b[2]), Number(b[3])];
+  const [ty, tm, td] = [Number(t[1]), Number(t[2]), Number(t[3])];
+  if (bm < 1 || bm > 12 || bd < 1 || bd > 31) return null;
+  let age = ty - by;
+  if (tm < bm || (tm === bm && td < bd)) age -= 1;
+  return age;
+}
+
+/** Сегодняшняя дата в Казахстане, YYYY-MM-DD. */
+export function todayKz(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty' }).format(now);
+}
+
+export function isEmail(value: string): boolean {
+  return EMAIL_RE.test(value);
+}
+
+function signatureOk(value: unknown): string | null {
+  const signature = typeof value === 'string' ? value : '';
+  const sig = SIGNATURE_RE.exec(signature);
+  if (!sig) return null;
+  const bytes = base64Bytes(sig[1]);
+  if (bytes < MIN_SIGNATURE_BYTES || bytes > MAX_SIGNATURE_BYTES) return null;
+  return signature;
+}
+
+export function validateApplication(
+  project: Project,
+  body: Record<string, unknown>,
+  today: string = todayKz(),
+): Validation {
   const region = body.region;
   if (!isRegion(region)) return { ok: false, error: 'Өңірді таңдаңыз' };
 
@@ -75,6 +139,38 @@ export function validateApplication(project: Project, body: Record<string, unkno
 
   const phone = normalizePhone(typeof body.phone === 'string' ? body.phone : null);
   if (!phone) return { ok: false, error: 'Телефон нөмірін дұрыс енгізіңіз' };
+
+  const student = project.slug === 'oqushy';
+  let details: ApplicationDetails;
+
+  if (student) {
+    const birthDate = text(body.birthDate, 10);
+    const age = ageOn(birthDate, today);
+    if (age === null) return { ok: false, error: 'Туған күнін көрсетіңіз' };
+    if (age < 5 || age > 19) return { ok: false, error: 'Оқушының жасы 5 пен 19 аралығында болуы керек' };
+    const school = text(body.school, 160);
+    if (school.length < 2) return { ok: false, error: 'Оқитын мектебін жазыңыз' };
+    const grade = text(body.grade, 20);
+    if (!grade) return { ok: false, error: 'Сыныбын жазыңыз' };
+    const parentName = text(body.parentName, LIMITS.name.max);
+    if (parentName.length < LIMITS.name.min) return { ok: false, error: 'Ата-анасының аты-жөнін жазыңыз' };
+    const raw = Array.isArray(body.consents) ? body.consents : [];
+    const consents: [boolean, boolean, boolean] = [raw[0] === true, raw[1] === true, raw[2] === true];
+    if (!consents[0] || !consents[1]) {
+      return { ok: false, error: 'Ата-ананың қатысуға және деректерді өңдеуге келісімі қажет' };
+    }
+    details = { kind: 'student', birthDate, age, school, grade, parentName, consents };
+  } else {
+    const birthYear = Number(text(body.birthYear, 4));
+    const thisYear = Number(today.slice(0, 4));
+    if (!Number.isInteger(birthYear) || birthYear < 1930 || birthYear > thisYear - 8) {
+      return { ok: false, error: 'Туған жылын дұрыс жазыңыз' };
+    }
+    const email = text(body.email, 160);
+    if (email && !isEmail(email)) return { ok: false, error: 'Электрондық поштаны дұрыс жазыңыз' };
+    const social = text(body.social, 200);
+    details = { kind: 'adult', birthYear, email, social };
+  }
 
   const bio = text(body.bio, LIMITS.bio.max);
   if (bio.length < LIMITS.bio.min) {
@@ -110,18 +206,24 @@ export function validateApplication(project: Project, body: Record<string, unkno
     photos.push({ mime: match[1], data: match[2] });
   }
 
-  const signature = typeof body.signature === 'string' ? body.signature : '';
-  const sig = SIGNATURE_RE.exec(signature);
-  if (!sig || base64Bytes(sig[1]) < MIN_SIGNATURE_BYTES) {
-    return { ok: false, error: 'Келісім шартқа қол қойыңыз' };
+  const signature = signatureOk(body.signature);
+  if (!signature) {
+    return { ok: false, error: student ? 'Оқушы келісім шартқа қол қоюы керек' : 'Келісім шартқа қол қойыңыз' };
   }
-  if (base64Bytes(sig[1]) > MAX_SIGNATURE_BYTES) return { ok: false, error: 'Қолтаңба тым үлкен' };
 
-  if (body.agree !== true) return { ok: false, error: 'Келісім шартпен келісетініңізді белгілеңіз' };
+  let parentSignature = '';
+  if (student) {
+    // У школьников согласие — это подпись родителя и его галочки в договоре.
+    const ps = signatureOk(body.parentSignature);
+    if (!ps) return { ok: false, error: 'Ата-анасы келісім шартқа қол қоюы керек' };
+    parentSignature = ps;
+  } else if (body.agree !== true) {
+    return { ok: false, error: 'Келісім шартпен келісетініңізді белгілеңіз' };
+  }
 
   return {
     ok: true,
-    value: { region, fullName, phone, bio, works, links, photos, signature },
+    value: { region, fullName, phone, bio, works, links, photos, signature, parentSignature, details },
   };
 }
 

@@ -2,6 +2,7 @@
 import type { SiteSettings } from '@/lib/content';
 import { formatPhoneForDisplay, normalizePhone } from '@/lib/phone';
 import { PROJECTS, projectTitle } from '@/lib/projects';
+import { OrnamentBand } from './details';
 import { Divider, EmblemMark } from './ornament';
 
 /**
@@ -19,6 +20,7 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
 
   return (
     <footer className="site-footer">
+      <OrnamentBand className="footer-band" />
       <div className="footer-crest">
         <EmblemMark />
         <p className="footer-name">Мөлдір әлем</p>
@@ -75,6 +77,9 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
         {settings.authorHandle ? ` (${settings.authorHandle})` : ''}
       </p>
       <p className="footer-legal">Қазақстан Жазушылар одағының қолдауымен</p>
+      <p className="footer-ghost" aria-hidden="true">
+        Мөлдір әлем
+      </p>
     </footer>
   );
 }

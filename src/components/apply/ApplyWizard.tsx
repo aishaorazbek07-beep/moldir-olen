@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { isHttpUrl, LIMITS, PHOTO_COUNT } from '@/lib/applications';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ageOn, isEmail, isHttpUrl, LIMITS, PHOTO_COUNT, todayKz } from '@/lib/applications';
+import { consentCount } from '@/lib/contract';
+import { contractValues } from '@/lib/contract-values';
 import { tenge } from '@/lib/format';
 import { normalizePhone } from '@/lib/phone';
 import { projectTitle, type Project } from '@/lib/projects';
@@ -11,15 +13,17 @@ import { Celebrate } from '../Celebrate';
 import { Icon } from '../icons';
 import { Corners, EmblemMark } from '../ornament';
 import { PhoneField } from '../Sheet';
+import { ContractPaper } from './ContractPaper';
 import { compressPhoto } from './image';
-import { SignaturePad } from './SignaturePad';
 
 /**
  * Заявка по шагам — ровно в том порядке, который дала заказчица:
  * өңір → өмірбаян → 3 фото → өлеңдер/әндер → келісім шарт → төлем.
  *
- * Имя и телефон в списке заказчицы не было, но без них организаторам не с кем
- * связаться — они стоят на шаге «өмірбаян».
+ * Анкета на втором шаге — та, что в разделе 1 её договоров: у взрослых
+ * туған жылы, пошта, әлеуметтік желі; у школьников туған күні, мектебі,
+ * сыныбы и данные родителя. Договор на пятом шаге заполняется этими
+ * данными, подпись ставится прямо в нём (у школьников — две подписи).
  *
  * Заявка уходит на сервер после подписи, ДО оплаты: так она не теряется, если
  * человек ушёл платить и не вернулся. Оплату сайт проверить не может — после
@@ -35,9 +39,32 @@ interface Draft {
   bio: string;
   works: string;
   links: string[];
+  // взрослые
+  birthYear: string;
+  email: string;
+  social: string;
+  // школьники
+  birthDate: string;
+  school: string;
+  grade: string;
+  parentName: string;
 }
 
-const EMPTY_DRAFT: Draft = { region: '', fullName: '', phone: '+7 ', bio: '', works: '', links: ['', '', ''] };
+const EMPTY_DRAFT: Draft = {
+  region: '',
+  fullName: '',
+  phone: '+7 ',
+  bio: '',
+  works: '',
+  links: ['', '', ''],
+  birthYear: '',
+  email: '',
+  social: '',
+  birthDate: '',
+  school: '',
+  grade: '',
+  parentName: '',
+};
 
 export function ApplyWizard({
   project,
@@ -52,13 +79,18 @@ export function ApplyWizard({
 }) {
   const draftKey = `mo_apply_${project.slug}`;
   const isSongs = project.works === 'songs';
-  const labels = ['Өңір', 'Өзіңіз', 'Фото', project.worksTitle, 'Шарт', 'Төлем'];
+  const student = project.slug === 'oqushy';
+  const labels = ['Өңір', student ? 'Оқушы' : 'Өзіңіз', 'Фото', project.worksTitle, 'Шарт', 'Төлем'];
+  const today = useMemo(() => todayKz(), []);
+  const consentsTotal = useMemo(() => consentCount(contract), [contract]);
 
   const [step, setStep] = useState<Step>(0);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [photos, setPhotos] = useState<Array<string | null>>([null, null, null]);
   const [photoBusy, setPhotoBusy] = useState<number | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
+  const [parentSignature, setParentSignature] = useState<string | null>(null);
+  const [consents, setConsents] = useState<boolean[]>([false, false, false]);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +99,7 @@ export function ApplyWizard({
   const [payOpened, setPayOpened] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // Черновик текста переживает обновление страницы. Фото и подпись — нет:
+  // Черновик текста переживает обновление страницы. Фото и подписи — нет:
   // они тяжёлые, а подпись должна ставиться осознанно, а не подтягиваться сама.
   useEffect(() => {
     try {
@@ -95,33 +127,65 @@ export function ApplyWizard({
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, []);
 
+  const age = student ? ageOn(draft.birthDate, today) : null;
+  const birthYearNum = Number(draft.birthYear);
+  const thisYear = Number(today.slice(0, 4));
+
   // --- что мешает идти дальше на каждом шаге -------------------------------
   const links = draft.links.map((l) => l.trim()).filter(Boolean);
-  const blockers: Record<number, string | null> = {
-    0: draft.region ? null : 'Өңірді таңдаңыз',
-    1:
-      draft.fullName.trim().length < LIMITS.name.min
-        ? 'Аты-жөніңізді толық жазыңыз'
-        : !normalizePhone(draft.phone)
-          ? 'Телефон нөмірін толық енгізіңіз'
-          : draft.bio.trim().length < LIMITS.bio.min
-            ? `Өмірбаян кемінде ${LIMITS.bio.min} таңба болсын`
-            : null,
-    2: photos.every(Boolean) ? null : `${PHOTO_COUNT} фотосурет жүктеңіз`,
-    3: isSongs
-      ? links.length === 0
-        ? 'Кемінде бір әннің сілтемесін қойыңыз'
-        : links.some((l) => !isHttpUrl(l))
-          ? 'Сілтеме https:// деп басталуы керек'
-          : null
-      : draft.works.trim().length < LIMITS.poems.min
-        ? 'Өлеңдеріңізді жазыңыз'
-        : null,
-    4: !signature ? 'Келісім шартқа қол қойыңыз' : !agree ? 'Шартпен келісетініңізді белгілеңіз' : null,
+
+  const aboutBlocker = (): string | null => {
+    if (draft.fullName.trim().length < LIMITS.name.min) {
+      return student ? 'Оқушының аты-жөнін толық жазыңыз' : 'Аты-жөніңізді толық жазыңыз';
+    }
+    if (student) {
+      if (age === null) return 'Туған күнін көрсетіңіз';
+      if (age < 5 || age > 19) return 'Оқушының жасы 5 пен 19 аралығында болуы керек';
+      if (draft.school.trim().length < 2) return 'Оқитын мектебін жазыңыз';
+      if (!draft.grade.trim()) return 'Сыныбын жазыңыз';
+      if (draft.parentName.trim().length < LIMITS.name.min) return 'Ата-анасының аты-жөнін жазыңыз';
+    } else {
+      if (!Number.isInteger(birthYearNum) || birthYearNum < 1930 || birthYearNum > thisYear - 8) {
+        return 'Туған жылын дұрыс жазыңыз';
+      }
+      if (draft.email.trim() && !isEmail(draft.email.trim())) return 'Электрондық поштаны дұрыс жазыңыз';
+    }
+    if (!normalizePhone(draft.phone)) return 'Телефон нөмірін толық енгізіңіз';
+    if (draft.bio.trim().length < LIMITS.bio.min) return `Өмірбаян кемінде ${LIMITS.bio.min} таңба болсын`;
+    return null;
+  };
+
+  const contractBlocker = (): string | null => {
+    if (!signature) return student ? 'Оқушы келісім шартқа қол қоюы керек' : 'Келісім шартқа қол қойыңыз';
+    if (student) {
+      if (!parentSignature) return 'Ата-анасы келісім шартқа қол қоюы керек';
+      if (consentsTotal > 0 && (!consents[0] || !consents[1])) {
+        return 'Ата-ананың қатысуға және деректерді өңдеуге келісімін белгілеңіз';
+      }
+      return null;
+    }
+    return agree ? null : 'Шартпен келісетініңізді белгілеңіз';
+  };
+
+  const blockers: Record<number, () => string | null> = {
+    0: () => (draft.region ? null : 'Өңірді таңдаңыз'),
+    1: aboutBlocker,
+    2: () => (photos.every(Boolean) ? null : `${PHOTO_COUNT} фотосурет жүктеңіз`),
+    3: () =>
+      isSongs
+        ? links.length === 0
+          ? 'Кемінде бір әннің сілтемесін қойыңыз'
+          : links.some((l) => !isHttpUrl(l))
+            ? 'Сілтеме https:// деп басталуы керек'
+            : null
+        : draft.works.trim().length < LIMITS.poems.min
+          ? 'Өлеңдеріңізді жазыңыз'
+          : null,
+    4: contractBlocker,
   };
 
   const next = () => {
-    const blocker = blockers[step];
+    const blocker = blockers[step]?.() ?? null;
     if (blocker) {
       setError(blocker);
       return;
@@ -169,6 +233,16 @@ export function ApplyWizard({
           photos,
           signature,
           agree,
+          ...(student
+            ? {
+                birthDate: draft.birthDate,
+                school: draft.school.trim(),
+                grade: draft.grade.trim(),
+                parentName: draft.parentName.trim(),
+                parentSignature,
+                consents,
+              }
+            : { birthYear: draft.birthYear.trim(), email: draft.email.trim(), social: draft.social.trim() }),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as {
@@ -183,7 +257,7 @@ export function ApplyWizard({
       }
       // Ссылка — из ответа сервера: её могли поменять в админке, пока человек заполнял форму.
       setCreated({ id: data.id, token: data.token, payUrl: data.payUrl ?? payUrl });
-      setPayer({ name: draft.fullName.trim(), phone: draft.phone });
+      setPayer({ name: student ? draft.parentName.trim() : draft.fullName.trim(), phone: draft.phone });
       try {
         localStorage.removeItem(draftKey);
       } catch {
@@ -225,9 +299,26 @@ export function ApplyWizard({
 
   // --- разметка ------------------------------------------------------------
   const payLink = created?.payUrl ?? payUrl;
-  // Первая строка договора — заголовок, остальное — текст.
-  const [contractTitle, ...contractBody] = contract.split('\n');
-  const today = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Almaty' }).format(new Date());
+  const values = contractValues(
+    {
+      fullName: draft.fullName,
+      phone: draft.phone,
+      region: draft.region,
+      birthYear: draft.birthYear,
+      email: draft.email,
+      social: draft.social,
+      birthDate: draft.birthDate,
+      age: age ?? '',
+      school: draft.school,
+      grade: draft.grade,
+      parentName: draft.parentName,
+    },
+    { signed: Boolean(signature), parentSigned: Boolean(parentSignature), consents },
+    today,
+  );
+  const sealed = student
+    ? Boolean(signature && parentSignature && consents[0] && consents[1])
+    : Boolean(signature && agree);
 
   return (
     <div className={`wizard tone-${project.tone}`} ref={topRef}>
@@ -255,7 +346,7 @@ export function ApplyWizard({
         ) : null}
       </div>
 
-      <div className="wz-panel" key={step}>
+      <div className={`wz-panel${step === 4 ? ' is-paper' : ''}`} key={step}>
         <Corners />
 
         {step === 0 ? (
@@ -282,44 +373,131 @@ export function ApplyWizard({
         ) : null}
 
         {step === 1 ? (
-          <Pane title="Өзіңіз туралы" sub="Ұйымдастырушылар осы мәліметтер арқылы хабарласады.">
-            <div className="field">
-              <label htmlFor="ap-name">Аты-жөніңіз</label>
-              <input
-                id="ap-name"
-                type="text"
-                autoComplete="name"
-                placeholder="Айдана Серікқызы"
-                value={draft.fullName}
-                onChange={(e) => set('fullName', e.target.value)}
+          student ? (
+            <Pane title="Оқушы туралы" sub="Келісім шарттың бірінші бөлімі осы мәліметтермен толтырылады.">
+              <Field id="ap-name" label="Оқушының аты-жөні">
+                <input
+                  id="ap-name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Әлихан Серікұлы"
+                  value={draft.fullName}
+                  onChange={(e) => set('fullName', e.target.value)}
+                />
+              </Field>
+              <div className="field-row">
+                <Field id="ap-birth" label="Туған күні">
+                  <input
+                    id="ap-birth"
+                    type="date"
+                    max={today}
+                    value={draft.birthDate}
+                    onChange={(e) => set('birthDate', e.target.value)}
+                  />
+                </Field>
+                <Field id="ap-age" label="Жасы">
+                  <output id="ap-age" className="auto-value">
+                    {age !== null && age >= 0 ? age : '—'}
+                  </output>
+                </Field>
+              </div>
+              <Field id="ap-school" label="Оқитын мектебі">
+                <input
+                  id="ap-school"
+                  type="text"
+                  placeholder="№ 12 мектеп-гимназия"
+                  value={draft.school}
+                  onChange={(e) => set('school', e.target.value)}
+                />
+              </Field>
+              <Field id="ap-grade" label="Сыныбы">
+                <input
+                  id="ap-grade"
+                  type="text"
+                  inputMode="text"
+                  placeholder="7 «Ә»"
+                  value={draft.grade}
+                  onChange={(e) => set('grade', e.target.value)}
+                />
+              </Field>
+              <Field id="ap-parent" label="Ата-анасының аты-жөні">
+                <input
+                  id="ap-parent"
+                  type="text"
+                  placeholder="Сәуле Нұрланқызы"
+                  value={draft.parentName}
+                  onChange={(e) => set('parentName', e.target.value)}
+                />
+              </Field>
+              <PhoneField
+                id="ap-phone"
+                label="Байланыс телефоны"
+                hint="Ата-анасының нөмірі. WhatsApp тұрғаны жақсы."
+                value={draft.phone}
+                onChange={(v) => set('phone', v)}
               />
-            </div>
-            <PhoneField
-              id="ap-phone"
-              label="Телефон нөміріңіз"
-              hint="WhatsApp тұрған нөмір болғаны жақсы."
-              value={draft.phone}
-              onChange={(v) => set('phone', v)}
-            />
-            <div className="field">
-              <label htmlFor="ap-bio">Қысқаша өмірбаян</label>
-              <textarea
-                id="ap-bio"
-                rows={6}
-                maxLength={LIMITS.bio.max}
-                placeholder="Қай жерде туып-өстіңіз, немен айналысасыз, шығармашылық жолыңыз туралы бірнеше сөйлем."
-                value={draft.bio}
-                onChange={(e) => set('bio', e.target.value)}
+              <BioField value={draft.bio} onChange={(v) => set('bio', v)} student />
+            </Pane>
+          ) : (
+            <Pane title="Өзіңіз туралы" sub="Келісім шарттың бірінші бөлімі осы мәліметтермен толтырылады.">
+              <Field id="ap-name" label="Аты-жөніңіз">
+                <input
+                  id="ap-name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Айдана Серікқызы"
+                  value={draft.fullName}
+                  onChange={(e) => set('fullName', e.target.value)}
+                />
+              </Field>
+              <Field id="ap-year" label="Туған жылы">
+                <input
+                  id="ap-year"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="1998"
+                  value={draft.birthYear}
+                  onChange={(e) => set('birthYear', e.target.value.replace(/\D/g, '').slice(0, 4))}
+                />
+              </Field>
+              <PhoneField
+                id="ap-phone"
+                label="Телефон нөміріңіз"
+                hint="WhatsApp тұрған нөмір болғаны жақсы."
+                value={draft.phone}
+                onChange={(v) => set('phone', v)}
               />
-              <p className="count">
-                {draft.bio.trim().length} / {LIMITS.bio.max}
-              </p>
-            </div>
-          </Pane>
+              <Field id="ap-email" label="Электрондық пошта" optional>
+                <input
+                  id="ap-email"
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="name@mail.kz"
+                  value={draft.email}
+                  onChange={(e) => set('email', e.target.value)}
+                />
+              </Field>
+              <Field id="ap-social" label="Әлеуметтік желідегі парақшасы" optional>
+                <input
+                  id="ap-social"
+                  type="text"
+                  placeholder="instagram.com/..."
+                  value={draft.social}
+                  onChange={(e) => set('social', e.target.value)}
+                />
+              </Field>
+              <BioField value={draft.bio} onChange={(v) => set('bio', v)} />
+            </Pane>
+          )
         ) : null}
 
         {step === 2 ? (
-          <Pane title="Фотосуреттер" sub="Өзіңіздің үш фотосуретіңізді жүктеңіз. Сурет телефонда өзі кішірейеді.">
+          <Pane
+            title="Фотосуреттер"
+            sub={`${student ? 'Оқушының' : 'Өзіңіздің'} үш фотосуретін жүктеңіз. Сурет телефонда өзі кішірейеді.`}
+          >
             <div className="photos">
               {photos.map((photo, i) => (
                 <label key={i} className={`photo-slot${photo ? ' filled' : ''}${photoBusy === i ? ' busy' : ''}`}>
@@ -352,8 +530,7 @@ export function ApplyWizard({
           isSongs ? (
             <Pane title="Әндер" sub="Әндеріңіздің сілтемесін қойыңыз: YouTube, Google Drive не Instagram.">
               {draft.links.map((link, i) => (
-                <div className="field" key={i}>
-                  <label htmlFor={`ap-link-${i}`}>{i + 1}-ән {i > 0 ? <em>(міндетті емес)</em> : null}</label>
+                <Field key={i} id={`ap-link-${i}`} label={`${i + 1}-ән`} optional={i > 0}>
                   <input
                     id={`ap-link-${i}`}
                     type="url"
@@ -367,12 +544,9 @@ export function ApplyWizard({
                       )
                     }
                   />
-                </div>
+                </Field>
               ))}
-              <div className="field">
-                <label htmlFor="ap-works">
-                  Ән мәтіндері, авторлар <em>(міндетті емес)</em>
-                </label>
+              <Field id="ap-works" label="Ән мәтіндері, авторлар" optional>
                 <textarea
                   id="ap-works"
                   rows={5}
@@ -381,12 +555,14 @@ export function ApplyWizard({
                   value={draft.works}
                   onChange={(e) => set('works', e.target.value)}
                 />
-              </div>
+              </Field>
             </Pane>
           ) : (
-            <Pane title="Өлеңдер" sub="Өлеңдеріңізді осы жерге жазыңыз немесе көшіріп қойыңыз.">
-              <div className="field">
-                <label htmlFor="ap-works">Өлеңдеріңіз</label>
+            <Pane
+              title="Өлеңдер"
+              sub={`${student ? 'Оқушының өлеңдерін' : 'Өлеңдеріңізді'} осы жерге жазыңыз немесе көшіріп қойыңыз.`}
+            >
+              <Field id="ap-works" label={student ? 'Оқушының өлеңдері' : 'Өлеңдеріңіз'}>
                 <textarea
                   id="ap-works"
                   className="verse-area"
@@ -399,43 +575,42 @@ export function ApplyWizard({
                 <p className="count">
                   {draft.works.trim().length} / {LIMITS.poems.max}
                 </p>
-              </div>
+              </Field>
             </Pane>
           )
         ) : null}
 
         {step === 4 ? (
-          <Pane title="Келісім шарт" sub="Мәтінді оқып шығып, төменде саусақпен қол қойыңыз.">
-            <div className="paper">
-              <h3 className="paper-title">{contractTitle}</h3>
-              <div className="paper-text">{contractBody.join('\n').trim()}</div>
+          <Pane
+            title="Келісім шарт"
+            sub={
+              student
+                ? 'Шартты ата-анасымен бірге оқып шығыңыз. Төменде оқушы мен ата-анасы саусақпен қол қояды.'
+                : 'Шарт сіздің мәліметтеріңізбен толтырылды. Оқып шығып, төменде саусақпен қол қойыңыз.'
+            }
+          >
+            <ContractPaper
+              text={contract}
+              values={values}
+              sealed={sealed}
+              onSign={(who, d) => (who === 'parentSigned' ? setParentSignature(d) : setSignature(d))}
+              onConsent={(i, v) => setConsents((prev) => prev.map((c, j) => (j === i ? v : c)))}
+            />
 
-              <div className="paper-sign">
-                <div className="paper-who">
-                  <span>Қатысушы</span>
-                  <b>{draft.fullName.trim() || '—'}</b>
-                </div>
-                <div className="paper-who">
-                  <span>Күні</span>
-                  <b>{today}</b>
-                </div>
-              </div>
-
-              <SignaturePad onChange={setSignature} />
-            </div>
-
-            <label className={`agree${agree ? ' on' : ''}`}>
-              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-              <span className="box" aria-hidden="true">
-                <Icon name="check" />
-              </span>
-              <span>Келісім шартпен таныстым және келісемін</span>
-            </label>
+            {!student ? (
+              <label className={`agree${agree ? ' on' : ''}`}>
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+                <span className="box" aria-hidden="true">
+                  <Icon name="check" />
+                </span>
+                <span>Келісім шарттың барлық тармақтарымен таныстым және келісемін</span>
+              </label>
+            ) : null}
           </Pane>
         ) : null}
 
         {step === 5 ? (
-          <Pane title="Қатысу жарнасы" sub="Өтініміңіз сақталды. Енді жарнаны төлеңіз.">
+          <Pane title="Қатысу жарнасы" sub="Өтінім сақталды. Енді жарнаны төлеңіз.">
             <div className="medal">
               <span>Төлем сомасы</span>
               <b>{tenge(price)}</b>
@@ -456,8 +631,7 @@ export function ApplyWizard({
 
                 <div className={`after-pay${payOpened ? ' open' : ''}`}>
                   <p className="after-pay-title">Төлегеннен кейін толтырыңыз</p>
-                  <div className="field">
-                    <label htmlFor="pay-name">Төлеушінің аты-жөні</label>
+                  <Field id="pay-name" label="Төлеушінің аты-жөні">
                     <input
                       id="pay-name"
                       type="text"
@@ -465,7 +639,7 @@ export function ApplyWizard({
                       value={payer.name}
                       onChange={(e) => setPayer((p) => ({ ...p, name: e.target.value }))}
                     />
-                  </div>
+                  </Field>
                   <PhoneField
                     id="pay-phone"
                     label="Төлем жасалған нөмір"
@@ -478,7 +652,7 @@ export function ApplyWizard({
             ) : (
               <p className="note-box">
                 Төлем сілтемесін ұйымдастырушылар {draft.phone.trim() || 'сіздің нөміріңізге'} жібереді.
-                Өтініміңіз сақталды, ештеңе жоғалмайды.
+                Өтінім сақталды, ештеңе жоғалмайды.
               </p>
             )}
           </Pane>
@@ -490,10 +664,10 @@ export function ApplyWizard({
             <EmblemMark className="done-mark" />
             <h2 className="h3">Рахмет!</h2>
             <p>
-              «{projectTitle(project)}» жобасына өтініміңіз қабылданды.
+              «{projectTitle(project)}» жобасына өтінім қабылданды.
               {payLink
-                ? ' Ұйымдастырушылар төлемді тексеріп, сізбен хабарласады.'
-                : ' Ұйымдастырушылар сізбен хабарласып, төлем сілтемесін жібереді.'}
+                ? ' Ұйымдастырушылар төлемді тексеріп, хабарласады.'
+                : ' Ұйымдастырушылар хабарласып, төлем сілтемесін жібереді.'}
             </p>
             {created ? <p className="wz-number">Өтінім нөмірі: {created.id}</p> : null}
             <Link className="btn btn-gold" href="/">
@@ -522,12 +696,7 @@ export function ApplyWizard({
                 {step === 4 ? (busy ? 'Жіберілуде...' : 'Өтінімді жіберу') : 'Келесі'}
               </button>
             ) : payLink ? (
-              <button
-                className="btn btn-tone wz-next"
-                type="button"
-                onClick={() => void confirmPayment()}
-                disabled={busy}
-              >
+              <button className="btn btn-tone wz-next" type="button" onClick={() => void confirmPayment()} disabled={busy}>
                 {busy ? 'Тіркелуде...' : 'Төледім'}
               </button>
             ) : (
@@ -549,5 +718,48 @@ function Pane({ title, sub, children }: { title: string; sub: string; children: 
       <p className="pane-sub">{sub}</p>
       {children}
     </div>
+  );
+}
+
+function Field({
+  id,
+  label,
+  optional,
+  children,
+}: {
+  id: string;
+  label: string;
+  optional?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>
+        {label} {optional ? <em>(міндетті емес)</em> : null}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function BioField({ value, onChange, student }: { value: string; onChange: (v: string) => void; student?: boolean }) {
+  return (
+    <Field id="ap-bio" label={student ? 'Оқушының қысқаша өмірбаяны' : 'Қысқаша өмірбаян'}>
+      <textarea
+        id="ap-bio"
+        rows={6}
+        maxLength={LIMITS.bio.max}
+        placeholder={
+          student
+            ? 'Қай жерде туған, немен айналысады, өлеңді қашан жаза бастады.'
+            : 'Қай жерде туып-өстіңіз, немен айналысасыз, шығармашылық жолыңыз туралы бірнеше сөйлем.'
+        }
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <p className="count">
+        {value.trim().length} / {LIMITS.bio.max}
+      </p>
+    </Field>
   );
 }

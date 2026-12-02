@@ -2,6 +2,8 @@
 import { ApplySteps, STEP_ICONS } from '@/components/ApplySteps';
 import { Books } from '@/components/Books';
 import { CountUp } from '@/components/CountUp';
+import { OrnamentBand } from '@/components/details';
+import { DuelPoster } from '@/components/DuelPoster';
 import { FirstDuel } from '@/components/FirstDuel';
 import { Facet, SectionHead } from '@/components/frame';
 import { Hero } from '@/components/Hero';
@@ -44,7 +46,9 @@ export default async function HomePage() {
     loadBooks(),
   ]);
 
-  const first = duels[0] ?? null;
+  // Табло — только для предстоящей дуэли; прошедшие летние кеши его не занимают.
+  const now = Date.now();
+  const first = duels.find((d) => new Date(d.startsAt).getTime() > now) ?? null;
   const photoFor = (name: string) =>
     teams.find((t) => t.name === name || name.includes(t.name))?.imageUrl ?? '';
   const prize = settings.heroTags.find((t) => t.includes('₸')) ?? '';
@@ -53,8 +57,11 @@ export default async function HomePage() {
     <>
       <Hero verse={settings.heroVerse} />
 
+      <OrnamentBand />
+
       <section id="alem" className="band">
         <SectionHead
+          ghost="әлем"
           title="Үш бөлім, бір сахна"
           lead="Ақындарға, жас ақындарға және сазгерлерге. Өзіңізге жақын бөлімді таңдап, өтінім тапсырыңыз."
         />
@@ -68,30 +75,37 @@ export default async function HomePage() {
       </section>
 
       <Reveal>
-        <div className="facts">
-          <div className="fact">
+        <div className="medals">
+          <div className="medal-c">
+            <span className="medal-ring" aria-hidden="true" />
             <CountUp to={REGIONS.length} />
             <span>өңір</span>
           </div>
-          <span className="fact-sep" aria-hidden="true" />
-          <div className="fact">
+          <div className="medal-c">
+            <span className="medal-ring" aria-hidden="true" />
             <CountUp to={PROJECTS.length} />
             <span>бөлім</span>
           </div>
-          {prize ? (
-            <>
-              <span className="fact-sep before-wide" aria-hidden="true" />
-              <div className="fact wide">
-                <b>{prize.replace(/\s*бас жүлде.*/i, '')}</b>
-                <span>Мөлдір өлең бас жүлдесі</span>
-              </div>
-            </>
-          ) : null}
+          <div className="medal-c">
+            <span className="medal-ring" aria-hidden="true" />
+            <CountUp to={STEPS.length} />
+            <span>қадам</span>
+          </div>
         </div>
+        {prize ? (
+          <div className="prize-strip">
+            <span className="prize-strip-line" aria-hidden="true" />
+            <p>
+              <b>{prize.replace(/\s*бас жүлде.*/i, '')}</b>
+              <span>Мөлдір өлең бас жүлдесі</span>
+            </p>
+            <span className="prize-strip-line" aria-hidden="true" />
+          </div>
+        ) : null}
       </Reveal>
 
       <section className="band">
-        <SectionHead title="Өтінім қалай тапсырылады" lead="Алты қадам. Барлығы телефоннан толтырылады." />
+        <SectionHead ghost="қадам" title="Өтінім қалай тапсырылады" lead="Алты қадам. Барлығы телефоннан толтырылады." />
         <ApplySteps steps={STEPS} />
         <Reveal>
           <div className="center-row">
@@ -105,7 +119,7 @@ export default async function HomePage() {
       <Ribbon />
 
       <section className="band">
-        <SectionHead title="Мөлдір өлең · 2-маусым" lead={settings.aboutText} />
+        <SectionHead ghost="турнир" title="Мөлдір өлең · 2-маусым" lead={settings.aboutText} />
 
         {first ? (
           <FirstDuel
@@ -114,7 +128,11 @@ export default async function HomePage() {
             photoA={photoFor(first.teamA)}
             photoB={photoFor(first.teamB)}
           />
-        ) : null}
+        ) : (
+          <Reveal>
+            <DuelPoster teams={teams} kicker={settings.voteEyebrow} />
+          </Reveal>
+        )}
 
         <div className="tiles">
           {TOURNAMENT.map((tile) => (
@@ -128,6 +146,8 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+      <OrnamentBand className="spaced" />
 
       <VerseScroll />
 

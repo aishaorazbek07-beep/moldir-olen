@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { validateApplication } from '@/lib/applications';
+import { todayKz, validateApplication } from '@/lib/applications';
 import { countRecentApplications, insertApplication } from '@/lib/applications-repo';
 import { loadSettings } from '@/lib/content';
-import { contractFor } from '@/lib/contract';
+import { contractFor, fillContract } from '@/lib/contract';
+import { contractValues } from '@/lib/contract-values';
 import { projectBySlug } from '@/lib/projects';
 import { badRequest, clientIp, readJson } from '@/lib/request';
 
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
   const conf = settings.projects[project.slug];
   if (!conf.open) return NextResponse.json({ error: 'Өтінім қабылдау әзірге жабық' }, { status: 403 });
 
-  const checked = validateApplication(project, body);
+  const today = todayKz();
+  const checked = validateApplication(project, body, today);
   if (!checked.ok) return badRequest(checked.error);
 
   // Без базы заявку не сохранить, а фото и подпись в коде не держат.
@@ -40,6 +42,8 @@ export async function POST(req: Request) {
   }
 
   const ip = clientIp(req);
+  const v = checked.value;
+  const d = v.details;
 
   try {
     if ((await countRecentApplications(ip, 60)) >= MAX_PER_IP_PER_HOUR) {
@@ -49,10 +53,28 @@ export async function POST(req: Request) {
       );
     }
 
-    // Текст договора сохраняется вместе с заявкой: если его потом поменяют
-    // в админке, видно, под каким именно текстом человек поставил подпись.
-    const contract = contractFor(project, conf.price, conf.contract);
-    const created = await insertApplication(project.slug, checked.value, contract, conf.price, ip);
+    // Договор сохраняется заполненным — с данными, отметками согласий и датой.
+    // Если текст потом поменяют в админке, видно, что именно подписал человек.
+    const contract = fillContract(
+      contractFor(project, conf.price, conf.contract),
+      contractValues(
+        {
+          fullName: v.fullName,
+          phone: v.phone,
+          region: v.region,
+          ...(d.kind === 'adult'
+            ? { birthYear: d.birthYear, email: d.email, social: d.social }
+            : { birthDate: d.birthDate, age: d.age, school: d.school, grade: d.grade, parentName: d.parentName }),
+        },
+        {
+          signed: true,
+          parentSigned: d.kind === 'student',
+          consents: d.kind === 'student' ? d.consents : [],
+        },
+        today,
+      ),
+    );
+    const created = await insertApplication(project.slug, v, contract, conf.price, ip);
 
     return NextResponse.json({
       ok: true,
@@ -61,7 +83,8 @@ export async function POST(req: Request) {
       amount: conf.price,
       payUrl: conf.payUrl,
     });
-  } catch {
+  } catch (err) {
+    console.error('[application] не удалось сохранить', err);
     return NextResponse.json(
       { error: 'Өтінімді сақтау мүмкін болмады. Сәл кейін қайталаңыз.' },
       { status: 503 },

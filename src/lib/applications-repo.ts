@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import type { ApplicationInput, ApplicationStatus } from './applications';
+import type { ApplicationDetails, ApplicationInput, ApplicationStatus } from './applications';
 import { sql } from './db';
 import type { ProjectSlug } from './projects';
 
@@ -25,10 +25,12 @@ export async function insertApplication(
   const id = await sql.begin(async (tx) => {
     const rows = await tx<Array<{ id: string }>>`
       insert into applications
-        (project, region, full_name, phone, bio, works, links, signature, contract_text, amount, token, ip)
+        (project, region, full_name, phone, bio, works, links, signature, parent_signature, details,
+         contract_text, amount, token, ip)
       values
         (${project}, ${input.region}, ${input.fullName}, ${input.phone}, ${input.bio}, ${input.works},
-         ${JSON.stringify(input.links)}::jsonb, ${input.signature}, ${contractText}, ${amount}, ${token}, ${ip})
+         ${tx.json(input.links)}, ${input.signature}, ${input.parentSignature},
+         ${tx.json(input.details as unknown as Parameters<typeof tx.json>[0])}, ${contractText}, ${amount}, ${token}, ${ip})
       returning id
     `;
     const appId = Number(rows[0].id);
@@ -104,6 +106,8 @@ export interface ApplicationRow {
   works: string;
   links: string[];
   signature: string;
+  parentSignature: string;
+  details: ApplicationDetails | null;
   contractText: string;
   amount: number;
   payerName: string;
@@ -125,6 +129,8 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
     works: string;
     links: unknown;
     signature: string;
+    parent_signature: string;
+    details: unknown;
     contract_text: string;
     amount: number;
     payer_name: string;
@@ -137,7 +143,7 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
 
   const rows = await sql<Row[]>`
     select a.id, a.project, a.region, a.full_name, a.phone, a.bio, a.works, a.links, a.signature,
-           a.contract_text, a.amount, a.payer_name, a.payer_phone, a.status, a.created_at, a.claimed_at,
+           a.parent_signature, a.details, a.contract_text, a.amount, a.payer_name, a.payer_phone, a.status, a.created_at, a.claimed_at,
            (select count(*) from application_photos p where p.application_id = a.id) as photo_count
     from applications a
     order by a.created_at desc
@@ -152,8 +158,10 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
     phone: r.phone,
     bio: r.bio,
     works: r.works,
-    links: Array.isArray(r.links) ? (r.links as unknown[]).map(String) : [],
+    links: asJson<unknown[]>(r.links, Array.isArray)?.map(String) ?? [],
     signature: r.signature,
+    parentSignature: r.parent_signature ?? '',
+    details: asJson<ApplicationDetails>(r.details, (v) => typeof v === 'object' && v !== null && 'kind' in v),
     contractText: r.contract_text,
     amount: Number(r.amount),
     payerName: r.payer_name,
@@ -163,6 +171,22 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
     createdAt: r.created_at.toISOString(),
     claimedAt: r.claimed_at ? r.claimed_at.toISOString() : null,
   }));
+}
+
+/**
+ * jsonb из базы. Обычно postgres.js отдаёт уже объект; строка бывает у записей,
+ * сохранённых строкой, — разбираем и её, чтобы старые заявки не потеряли данные.
+ */
+function asJson<T>(value: unknown, isShape: (v: unknown) => boolean): T | null {
+  let v = value;
+  if (typeof v === 'string') {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  return isShape(v) ? (v as T) : null;
 }
 
 export async function loadApplicationPhoto(

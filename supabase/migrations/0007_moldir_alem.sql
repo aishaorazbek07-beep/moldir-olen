@@ -33,6 +33,10 @@ create table if not exists applications (
   reviewed_at   timestamptz
 );
 
+-- Анкета из раздела 1 договора (у взрослых и у школьников разная) и подпись родителя.
+alter table applications add column if not exists details          jsonb not null default '{}'::jsonb;
+alter table applications add column if not exists parent_signature text  not null default '';
+
 create index if not exists applications_project_idx on applications (project, status, created_at desc);
 create index if not exists applications_ip_idx      on applications (ip, created_at desc);
 

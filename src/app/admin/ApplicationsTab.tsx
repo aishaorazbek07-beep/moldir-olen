@@ -122,6 +122,36 @@ export function ApplicationsTab({ apps, busy, send }: { apps: ApplicationRow[]; 
                           WhatsApp
                         </a>
                       </dd>
+                      {a.details?.kind === 'adult' ? (
+                        <>
+                          <dt>Год рождения</dt>
+                          <dd>{a.details.birthYear}</dd>
+                          <dt>Почта</dt>
+                          <dd>{a.details.email ? <a href={`mailto:${a.details.email}`}>{a.details.email}</a> : '—'}</dd>
+                          <dt>Соцсеть</dt>
+                          <dd>{a.details.social || '—'}</dd>
+                        </>
+                      ) : null}
+                      {a.details?.kind === 'student' ? (
+                        <>
+                          <dt>Дата рождения</dt>
+                          <dd>
+                            {a.details.birthDate} ({a.details.age} лет)
+                          </dd>
+                          <dt>Школа, класс</dt>
+                          <dd>
+                            {a.details.school}, {a.details.grade}
+                          </dd>
+                          <dt>Родитель</dt>
+                          <dd>{a.details.parentName}</dd>
+                          <dt>Согласия</dt>
+                          <dd>
+                            участие {a.details.consents[0] ? 'да' : 'нет'}, данные{' '}
+                            {a.details.consents[1] ? 'да' : 'нет'}, фото и видео{' '}
+                            <b>{a.details.consents[2] ? 'да' : 'нет — не публиковать'}</b>
+                          </dd>
+                        </>
+                      ) : null}
                       <dt>Взнос</dt>
                       <dd>{tenge(a.amount)}</dd>
                       <dt>Плательщик</dt>
@@ -149,10 +179,20 @@ export function ApplicationsTab({ apps, busy, send }: { apps: ApplicationRow[]; 
                     ) : null}
                     {a.works ? <p className="app-text verse">{a.works}</p> : null}
 
-                    <h3>Подпись под договором</h3>
-                    <div className="app-sign">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={a.signature} alt="Подпись" />
+                    <h3>{a.parentSignature ? 'Подписи под договором' : 'Подпись под договором'}</h3>
+                    <div className="app-signs">
+                      <figure className="app-sign">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={a.signature} alt="Подпись участника" />
+                        <figcaption>{a.parentSignature ? 'Ученик' : 'Участник'}</figcaption>
+                      </figure>
+                      {a.parentSignature ? (
+                        <figure className="app-sign">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={a.parentSignature} alt="Подпись родителя" />
+                          <figcaption>Родитель</figcaption>
+                        </figure>
+                      ) : null}
                     </div>
                     <details className="app-contract">
                       <summary>Текст договора, который подписал участник</summary>

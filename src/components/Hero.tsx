@@ -1,4 +1,6 @@
 ﻿import Link from 'next/link';
+import { PhotoLayer, RingText } from './details';
+import { GoldDust } from './GoldDust';
 import { Divider, Emblem, Mountains, Sparkles } from './ornament';
 
 /** Искры вокруг эмблемы: x%, y%, размер, задержка. */
@@ -15,19 +17,27 @@ const SPARKS: Array<[number, number, number, number]> = [
 /**
  * Первый экран «Мөлдір әлем».
  *
- * Здесь одно главное событие: шаңырақ прорисовывается золотой линией, вокруг
- * зажигаются лучи, затем проступает название. Остальная страница спокойнее.
+ * Слои снизу вверх: фото заказчицы, растворённое в ночи; лучи света; золотая
+ * пыль; шаңырақ с кольцом надписи; название. Главное событие одно —
+ * шаңырақ прорисовывается золотой линией, затем проступает название.
  */
 export function Hero({ verse }: { verse: string }) {
   return (
     <section className="hero" id="top">
+      <PhotoLayer className="hero-photo" focus="50% 60%" />
+      <span className="hero-rays" aria-hidden="true" />
+      <GoldDust />
+
       <div className="hero-stage">
+        <RingText text="МӨЛДІР ӘЛЕМ ✦ ПОЭЗИЯ ✦ ӘУЕН ✦ 20 ӨҢІР ✦ ҰЛТТЫҚ ЖОБА ✦ " className="hero-ring" />
         <Emblem className="hero-emblem" />
         <Sparkles points={SPARKS} />
       </div>
 
       <h1 className="hero-title">
-        <span className="ht r1 foil">Мөлдір</span>
+        <span className="ht r1 foil" data-text="Мөлдір">
+          Мөлдір
+        </span>
         <span className="ht r2 foil">әлем</span>
       </h1>
 

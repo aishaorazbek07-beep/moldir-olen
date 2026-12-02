@@ -3,11 +3,15 @@ import { loadSettings } from '@/lib/content';
 import { tenge } from '@/lib/format';
 import { PROJECTS, projectBySlug, requirements, type ProjectSlug } from '@/lib/projects';
 import { ApplySteps, STEP_ICONS } from './ApplySteps';
+import { OrnamentBand, PhotoLayer, RingText, Seal } from './details';
 import { Facet, SectionHead } from './frame';
 import { Icon } from './icons';
 import { ProjectMotif } from './motifs';
 import { Divider, Sparkles } from './ornament';
 import { Reveal } from './Reveal';
+
+/** Какой участок фото заказчицы лежит под первым экраном проекта. */
+const FOCUS = { gold: '12% 78%', aqua: '72% 46%', violet: '96% 60%' } as const;
 
 const SPARKS: Array<[number, number, number, number]> = [
   [8, 20, 12, 0.4],
@@ -38,7 +42,10 @@ export async function ProjectPage({ slug }: { slug: ProjectSlug }) {
   return (
     <div className={`project tone-${project.tone}`}>
       <section className="p-hero">
+        <PhotoLayer className="p-photo" focus={FOCUS[project.tone]} />
+        <span className="hero-rays" aria-hidden="true" />
         <div className="p-stage">
+          <RingText text={`${project.name.toUpperCase()} ✦ ${project.audience.toUpperCase()} ✦ `.repeat(2)} className="p-ring" />
           {slug === 'olen' ? (
             <span className="p-logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,10 +67,7 @@ export async function ProjectPage({ slug }: { slug: ProjectSlug }) {
         <Divider />
         <p className="p-lead">{project.lead}</p>
 
-        <div className="p-price">
-          <span>Қатысу жарнасы</span>
-          <b>{tenge(conf.price)}</b>
-        </div>
+        <Seal price={conf.price} className="p-seal" />
 
         <div className="hero-cta">
           {conf.open ? (
@@ -75,6 +79,8 @@ export async function ProjectPage({ slug }: { slug: ProjectSlug }) {
           )}
         </div>
       </section>
+
+      <OrnamentBand />
 
       <section className="band">
         <Reveal>
@@ -88,7 +94,7 @@ export async function ProjectPage({ slug }: { slug: ProjectSlug }) {
       </section>
 
       <section className="band">
-        <SectionHead title="Не дайындау керек" lead="Өтінім алты қадамнан тұрады. Барлығы телефоннан толтырылады." />
+        <SectionHead ghost="өтінім" title="Не дайындау керек" lead="Өтінім алты қадамнан тұрады. Барлығы телефоннан толтырылады." />
         <ApplySteps steps={steps} />
       </section>
 
@@ -116,7 +122,7 @@ export async function ProjectPage({ slug }: { slug: ProjectSlug }) {
 
       {slug === 'olen' ? (
         <section className="band">
-          <SectionHead title="Турнир жалғасуда" lead="2-маусымның дуэльдері, дауыс беру, ақындар мен кітаптар." />
+          <SectionHead ghost="турнир" title="Турнир жалғасуда" lead="2-маусымның дуэльдері, дауыс беру, ақындар мен кітаптар." />
           <div className="tiles">
             {TOURNAMENT.map((tile) => (
               <Reveal key={tile.href}>
