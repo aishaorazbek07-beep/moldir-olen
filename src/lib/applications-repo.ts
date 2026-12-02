@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import type { ApplicationDetails, ApplicationInput, ApplicationStatus } from './applications';
+import type { ApplicationDetails, ApplicationInput, ApplicationStatus, Receipt } from './applications';
 import { sql } from './db';
 import type { ProjectSlug } from './projects';
 
@@ -59,8 +59,14 @@ export async function countRecentApplications(ip: string | null, windowMinutes: 
 }
 
 /**
- * Человек сообщил, что оплатил. Пишем, с какого имени и номера пришли деньги —
- * по ним организаторы найдут платёж в выписке.
+ * Чек об оплате лежит рядом с фото участника, под номером 0 (фото — 1, 2, 3).
+ * Так для него не понадобилась отдельная таблица и новая миграция.
+ */
+export const RECEIPT_POSITION = 0;
+
+/**
+ * Человек сообщил, что оплатил, и приложил чек. Пишем, с какого имени и номера
+ * пришли деньги, и сам чек — по ним организаторы проверят платёж в админке.
  *
  * Уже подтверждённую или отклонённую заявку так не изменить: решение
  * организаторов важнее повторного нажатия на телефоне.
@@ -70,6 +76,7 @@ export async function claimApplicationPayment(
   token: string,
   payerName: string,
   payerPhone: string,
+  receipt: Receipt,
 ): Promise<'ok' | 'not_found' | 'locked'> {
   const rows = await sql<Array<{ token: string; status: ApplicationStatus }>>`
     select token, status from applications where id = ${id} limit 1
@@ -78,11 +85,19 @@ export async function claimApplicationPayment(
   if (!row || !sameToken(row.token, token)) return 'not_found';
   if (row.status === 'paid' || row.status === 'rejected') return 'locked';
 
-  await sql`
-    update applications
-    set payer_name = ${payerName}, payer_phone = ${payerPhone}, status = 'claimed', claimed_at = now()
-    where id = ${id}
-  `;
+  await sql.begin(async (tx) => {
+    await tx`
+      update applications
+      set payer_name = ${payerName}, payer_phone = ${payerPhone}, status = 'claimed', claimed_at = now()
+      where id = ${id}
+    `;
+    // Повторная отправка заменяет чек: в админке всегда последний.
+    await tx`
+      insert into application_photos (application_id, position, mime, data)
+      values (${id}, ${RECEIPT_POSITION}, ${receipt.mime}, ${receipt.data})
+      on conflict (application_id, position) do update set mime = excluded.mime, data = excluded.data
+    `;
+  });
   return 'ok';
 }
 
@@ -114,6 +129,8 @@ export interface ApplicationRow {
   payerPhone: string;
   status: ApplicationStatus;
   photoCount: number;
+  /** MIME чека об оплате или пустая строка, если чека нет. */
+  receiptMime: string;
   createdAt: string;
   claimedAt: string | null;
 }
@@ -137,6 +154,7 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
     payer_phone: string;
     status: ApplicationStatus;
     photo_count: string;
+    receipt_mime: string | null;
     created_at: Date;
     claimed_at: Date | null;
   };
@@ -144,7 +162,10 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
   const rows = await sql<Row[]>`
     select a.id, a.project, a.region, a.full_name, a.phone, a.bio, a.works, a.links, a.signature,
            a.parent_signature, a.details, a.contract_text, a.amount, a.payer_name, a.payer_phone, a.status, a.created_at, a.claimed_at,
-           (select count(*) from application_photos p where p.application_id = a.id) as photo_count
+           (select count(*) from application_photos p
+             where p.application_id = a.id and p.position > ${RECEIPT_POSITION}) as photo_count,
+           (select p.mime from application_photos p
+             where p.application_id = a.id and p.position = ${RECEIPT_POSITION} limit 1) as receipt_mime
     from applications a
     order by a.created_at desc
     limit ${limit}
@@ -168,6 +189,7 @@ export async function loadApplications(limit = 300): Promise<ApplicationRow[]> {
     payerPhone: r.payer_phone,
     status: r.status,
     photoCount: Number(r.photo_count),
+    receiptMime: r.receipt_mime ?? '',
     createdAt: r.created_at.toISOString(),
     claimedAt: r.claimed_at ? r.claimed_at.toISOString() : null,
   }));

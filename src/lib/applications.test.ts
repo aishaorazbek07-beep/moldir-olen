@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn, base64Bytes, MIN_SIGNATURE_BYTES, validateApplication } from './applications';
+import { ageOn, base64Bytes, MIN_SIGNATURE_BYTES, parseReceipt, validateApplication } from './applications';
 import { consentCount, contractFor, fillContract, parseContract } from './contract';
 import { contractValues } from './contract-values';
 import { projectBySlug } from './projects';
@@ -133,6 +133,22 @@ describe('validateApplication: оқушылар', () => {
     expect(validateApplication(oqushy, validStudent({ school: '' }), TODAY).ok).toBe(false);
     expect(validateApplication(oqushy, validStudent({ grade: '' }), TODAY).ok).toBe(false);
     expect(validateApplication(oqushy, validStudent({ parentName: '' }), TODAY).ok).toBe(false);
+  });
+});
+
+describe('parseReceipt', () => {
+  it('принимает скриншот и PDF-чек', () => {
+    expect(parseReceipt(`data:image/jpeg;base64,${b64(80_000)}`)).toMatchObject({ mime: 'image/jpeg' });
+    expect(parseReceipt(`data:application/pdf;base64,${b64(120_000)}`)).toMatchObject({ mime: 'application/pdf' });
+  });
+
+  it('без чека, с чужим типом файла или слишком большим — отказ', () => {
+    expect('error' in parseReceipt(undefined)).toBe(true);
+    expect('error' in parseReceipt('')).toBe(true);
+    expect('error' in parseReceipt(`data:text/html;base64,${b64(1000)}`)).toBe(true);
+    expect('error' in parseReceipt(`data:image/jpeg;base64,${b64(1_600_000)}`)).toBe(true);
+    expect('error' in parseReceipt(`data:application/pdf;base64,${b64(2_600_000)}`)).toBe(true);
+    expect('error' in parseReceipt(`data:image/png;base64,${b64(50)}`)).toBe(true);
   });
 });
 

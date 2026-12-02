@@ -2,7 +2,15 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ageOn, isEmail, isHttpUrl, LIMITS, PHOTO_COUNT, todayKz } from '@/lib/applications';
+import {
+  ageOn,
+  isEmail,
+  isHttpUrl,
+  LIMITS,
+  MAX_RECEIPT_PDF_BYTES,
+  PHOTO_COUNT,
+  todayKz,
+} from '@/lib/applications';
 import { consentCount } from '@/lib/contract';
 import { contractValues } from '@/lib/contract-values';
 import { tenge } from '@/lib/format';
@@ -14,7 +22,7 @@ import { Icon } from '../icons';
 import { Corners, EmblemMark } from '../ornament';
 import { PhoneField } from '../Sheet';
 import { ContractPaper } from './ContractPaper';
-import { compressPhoto } from './image';
+import { compressPhoto, compressReceipt, readAsDataUrl } from './image';
 
 /**
  * Заявка по шагам — ровно в том порядке, который дала заказчица:
@@ -103,6 +111,9 @@ export function ApplyWizard({
   const [payer, setPayer] = useState({ name: '', phone: '+7 ' });
   const [payOpened, setPayOpened] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receiptName, setReceiptName] = useState('');
+  const [receiptBusy, setReceiptBusy] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   // Черновик текста переживает обновление страницы. Фото и подписи — нет:
@@ -222,6 +233,33 @@ export function ApplyWizard({
     }
   };
 
+  /** Чек: скриншот сжимаем бережно (текст должен читаться), PDF берём как есть. */
+  const pickReceipt = async (file: File | undefined) => {
+    if (!file) return;
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    if (!isPdf && !file.type.startsWith('image/')) {
+      setError('Чек скриншот немесе PDF болуы керек');
+      return;
+    }
+    if (isPdf && file.size > MAX_RECEIPT_PDF_BYTES) {
+      setError('PDF тым үлкен. Чектің скриншотын жүктеңіз.');
+      return;
+    }
+    setError(null);
+    setReceiptBusy(true);
+    try {
+      const data = isPdf
+        ? (await readAsDataUrl(file)).replace(/^data:[^;]*;/, 'data:application/pdf;')
+        : await compressReceipt(file);
+      setReceipt(data);
+      setReceiptName(isPdf ? file.name : '');
+    } catch {
+      setError('Бұл файлды ашу мүмкін болмады. Басқасын таңдаңыз.');
+    } finally {
+      setReceiptBusy(false);
+    }
+  };
+
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -285,6 +323,7 @@ export function ApplyWizard({
 
   const confirmPayment = async () => {
     if (!created) return;
+    if (!receipt) return setError('Төлем чегін жүктеңіз');
     if (payer.name.trim().length < 3) return setError('Төлеушінің аты-жөнін жазыңыз');
     if (!normalizePhone(payer.phone)) return setError('Төлем жасалған нөмірді толық енгізіңіз');
 
@@ -294,7 +333,12 @@ export function ApplyWizard({
       const res = await fetch(`/api/application/${created.id}/payment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: created.token, payerName: payer.name.trim(), payerPhone: payer.phone }),
+        body: JSON.stringify({
+          token: created.token,
+          payerName: payer.name.trim(),
+          payerPhone: payer.phone,
+          receipt,
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -729,23 +773,24 @@ export function ApplyWizard({
                         <b>{tenge(price)}</b>
                       </li>
                       <li>
-                        <span>Аударған соң чекті WhatsApp-қа жіберіңіз.</span>
+                        <span>Аударған соң төлем чегін төменде жүктеңіз.</span>
                       </li>
                     </ol>
 
                     {card ? (
-                      <button type="button" className="btn btn-ghost btn-block copy-card" onClick={() => void copy(card)}>
+                      <button type="button" className="btn btn-tone btn-block copy-card" onClick={() => void copy(card)}>
                         {copied ? 'Карта нөмірі көшірілді' : 'Карта нөмірін көшіру'}
                       </button>
                     ) : null}
+                    {/* WhatsApp — для вопросов; чек загружается здесь же, на сайте. */}
                     <a
-                      className={`btn btn-tone btn-block${payOpened ? ' is-done' : ''}`}
+                      className="btn btn-ghost btn-block wa-btn"
                       href={waHref}
                       target="_blank"
                       rel="noreferrer noopener"
                       onClick={() => setPayOpened(true)}
                     >
-                      {payOpened ? 'WhatsApp ашылды' : 'WhatsApp-қа жазу'}
+                      Сұрақ болса — WhatsApp
                     </a>
                   </div>
                 ) : (
@@ -760,8 +805,41 @@ export function ApplyWizard({
                   </a>
                 )}
 
-                <div className={`after-pay${payOpened ? ' open' : ''}`}>
-                  <p className="after-pay-title">Төлегеннен кейін толтырыңыз</p>
+                <div className={`after-pay${payOpened || receipt ? ' open' : ''}`}>
+                  <p className="after-pay-title">Төлегеннен кейін</p>
+
+                  {/* Без чека оплату не подтвердить: организаторы проверяют его в админке. */}
+                  <label className={`receipt-slot${receipt ? ' filled' : ''}${receiptBusy ? ' busy' : ''}`}>
+                    <input
+                      type="file"
+                      accept="image/*,application/pdf"
+                      onChange={(e) => {
+                        void pickReceipt(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                    {receipt?.startsWith('data:image/') ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={receipt} alt="Төлем чегі" />
+                    ) : (
+                      <Icon name={receipt ? 'check' : 'payment'} />
+                    )}
+                    <span className="receipt-text">
+                      <b>{receipt ? 'Чек жүктелді' : 'Төлем чегін жүктеңіз'}</b>
+                      <small>
+                        {receipt ? (receiptName || 'Ауыстыру үшін басыңыз') : 'Kaspi-дегі чектің скриншоты немесе PDF'}
+                      </small>
+                    </span>
+                  </label>
+
+                  <div className="warn-box receipt-warn" role="note">
+                    <b>Назар аударыңыз</b>
+                    <p>
+                      Чектің орнына басқа файл жіберілсе немесе чек жалған болса, өтінім есепке алынбайды.
+                      Әр чекті ұйымдастырушылар Kaspi-дегі түсімдермен салыстырып тексереді.
+                    </p>
+                  </div>
+
                   <Field id="pay-name" label="Төлеушінің аты-жөні">
                     <input
                       id="pay-name"
@@ -797,7 +875,7 @@ export function ApplyWizard({
             <p>
               «{projectTitle(project)}» жобасына өтінім қабылданды.
               {payLink
-                ? ' Ұйымдастырушылар төлемді тексеріп, хабарласады.'
+                ? ' Төлем чегі жіберілді. Ұйымдастырушылар оны тексеріп, хабарласады.'
                 : ' Ұйымдастырушылар хабарласып, төлем сілтемесін жібереді.'}
             </p>
             {created ? <p className="wz-number">Өтінім нөмірі: {created.id}</p> : null}
@@ -827,8 +905,13 @@ export function ApplyWizard({
                 {step === 4 ? (busy ? 'Жіберілуде...' : 'Өтінімді жіберу') : 'Келесі'}
               </button>
             ) : payLink ? (
-              <button className="btn btn-tone wz-next" type="button" onClick={() => void confirmPayment()} disabled={busy}>
-                {busy ? 'Тіркелуде...' : 'Төледім'}
+              <button
+                className="btn btn-tone wz-next"
+                type="button"
+                onClick={() => void confirmPayment()}
+                disabled={busy || receiptBusy}
+              >
+                {busy ? 'Жіберілуде...' : 'Чекті жіберу'}
               </button>
             ) : (
               <button className="btn btn-tone wz-next" type="button" onClick={() => go(6)}>

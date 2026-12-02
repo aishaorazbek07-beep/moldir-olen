@@ -259,3 +259,18 @@ html { overflow-x: clip; }
   .medals { gap: 18px; }
   .medal-c { width: 88px; }
 }
+
+/* --- чек об оплате: широкая область, нажатие открывает выбор файла --- */
+.receipt-slot { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px; cursor: pointer; background: rgba(8, 12, 36, 0.6); border: 1px dashed var(--tone); transition: border-color 0.3s, background 0.3s; }
+.receipt-slot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.receipt-slot > .icon { flex: none; width: 44px; height: 44px; padding: 10px; color: var(--tone-hi); border: 1px solid var(--line); }
+.receipt-slot img { flex: none; width: 56px; height: 72px; object-fit: cover; object-position: top; border: 1px solid var(--line); }
+.receipt-text { display: flex; flex-direction: column; min-width: 0; }
+.receipt-text b { font-size: 0.98rem; color: var(--silk); }
+.receipt-text small { font-size: 0.8rem; color: var(--silk-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.receipt-slot.filled { border-style: solid; background: rgba(228, 188, 106, 0.08); }
+.receipt-slot.filled > .icon { color: var(--night); background: var(--tone); border-color: var(--tone-hi); }
+.receipt-slot.busy { opacity: 0.6; }
+.wa-btn { margin-top: 10px; }
+.receipt-warn { margin: -4px 0 18px; }
+.receipt-warn p { font-size: 0.86rem; }

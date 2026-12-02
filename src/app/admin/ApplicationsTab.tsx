@@ -171,6 +171,27 @@ export function ApplicationsTab({ apps, busy, send }: { apps: ApplicationRow[]; 
                       </dd>
                     </dl>
 
+                    <h3>Чек об оплате</h3>
+                    {a.receiptMime ? (
+                      <div className="app-receipt">
+                        {a.receiptMime.startsWith('image/') ? (
+                          <a href={`/api/admin/application-photo?id=${a.id}&pos=0`} target="_blank" rel="noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/api/admin/application-photo?id=${a.id}&pos=0`} alt="Чек об оплате" loading="lazy" />
+                          </a>
+                        ) : (
+                          <a className="mini" href={`/api/admin/application-photo?id=${a.id}&pos=0`} target="_blank" rel="noreferrer">
+                            Открыть PDF-чек
+                          </a>
+                        )}
+                        <a className="text-link" href={`/api/admin/application-photo?id=${a.id}&pos=0&download=1`}>
+                          Скачать
+                        </a>
+                      </div>
+                    ) : (
+                      <p className="hint bad">Чека нет — человек ещё не подтвердил оплату.</p>
+                    )}
+
                     <h3>Биография</h3>
                     <p className="app-text">{a.bio}</p>
 

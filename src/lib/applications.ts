@@ -234,6 +234,26 @@ export function validateApplication(
   };
 }
 
+/**
+ * Чек об оплате: скриншот из Kaspi (сжат в телефоне) или PDF-чек как есть.
+ * Ограничения — с запасом под лимит Vercel на запрос (4,5 МБ вместе с base64).
+ */
+export const MAX_RECEIPT_IMAGE_BYTES = 1_500_000;
+export const MAX_RECEIPT_PDF_BYTES = 2_500_000;
+const RECEIPT_RE = /^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,([A-Za-z0-9+/=]+)$/;
+
+export type Receipt = { mime: string; data: string };
+
+export function parseReceipt(value: unknown): Receipt | { error: string } {
+  const match = typeof value === 'string' ? RECEIPT_RE.exec(value) : null;
+  if (!match) return { error: 'Төлем чегін жүктеңіз (скриншот немесе PDF)' };
+  const bytes = base64Bytes(match[2]);
+  const limit = match[1] === 'application/pdf' ? MAX_RECEIPT_PDF_BYTES : MAX_RECEIPT_IMAGE_BYTES;
+  if (bytes > limit) return { error: 'Чек файлы тым үлкен' };
+  if (bytes < 200) return { error: 'Чек файлы бос' };
+  return { mime: match[1], data: match[2] };
+}
+
 export type ApplicationStatus = 'new' | 'claimed' | 'paid' | 'rejected';
 
 export function isApplicationStatus(value: unknown): value is ApplicationStatus {
