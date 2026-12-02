@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireAdminApi } from '@/lib/admin-guard';
 import { adjustVotes, setClaimStatus } from '@/lib/admin-data';
+import { isApplicationStatus } from '@/lib/applications';
+import { resetVotes, setApplicationStatus } from '@/lib/applications-repo';
 import { MAX_COLOR_INDEX } from '@/lib/config';
 import {
   createTeam,
@@ -110,6 +112,21 @@ export async function POST(req: Request) {
           return badRequest('Недопустимый статус');
         }
         await setClaimStatus(id, status);
+        return NextResponse.json({ ok: true });
+      }
+
+      case 'application.status': {
+        const id = Number(body.id);
+        if (!Number.isInteger(id)) return badRequest('Заявка не указана');
+        if (!isApplicationStatus(body.status)) return badRequest('Недопустимый статус');
+        await setApplicationStatus(id, body.status);
+        return NextResponse.json({ ok: true });
+      }
+
+      case 'votes.reset': {
+        // Подтверждение словом — чтобы счётчик не обнулили случайным нажатием.
+        if (str(body.confirm) !== 'НӨЛДЕУ') return badRequest('Введите НӨЛДЕУ для подтверждения');
+        await resetVotes();
         return NextResponse.json({ ok: true });
       }
 

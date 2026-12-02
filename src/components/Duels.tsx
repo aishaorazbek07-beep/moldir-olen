@@ -1,5 +1,6 @@
 import type { Duel } from '@/lib/duels';
 import { tenge } from '@/lib/format';
+import { SectionHead } from './frame';
 import { Reveal } from './Reveal';
 
 const MONTHS = [
@@ -39,11 +40,7 @@ export function Duels({
 
   return (
     <>
-      {duels.length > 0 ? (
-        <Reveal>
-          <h2 className="h2 duels-title">{title}</h2>
-        </Reveal>
-      ) : null}
+      {duels.length > 0 && title ? <SectionHead title={title} /> : null}
 
       <div className="duels">
         {duels.map((duel) => (

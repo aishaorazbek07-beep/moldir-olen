@@ -37,7 +37,8 @@ function create(): Sql {
     // Пул Supabase в transaction-режиме не поддерживает prepared statements.
     prepare: false,
     // Запас на всплеск в прямом эфире; пул Supabase выдержит.
-    max: 10,
+    // DATABASE_POOL_MAX — только для локальной проверки на однопоточной базе (PGlite).
+    max: Number(process.env.DATABASE_POOL_MAX) || 10,
     idle_timeout: 20,
     connect_timeout: 10,
     onnotice: () => {},

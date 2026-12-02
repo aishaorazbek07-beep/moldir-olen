@@ -1,43 +1,38 @@
 import Link from 'next/link';
+import { Facet, SectionHead } from './frame';
+import { Icon } from './icons';
 import { Reveal } from './Reveal';
 
 /**
- * Заглушка для разделов, которые пока не работают.
- *
- * Честнее, чем прятать раздел совсем: человек, пришедший по старой ссылке или
- * из таб-бара, видит, что происходит, и куда идти дальше.
+ * Раздел, который пока не работает. Честнее, чем прятать его: человек,
+ * пришедший по старой ссылке, видит, что происходит и куда идти дальше.
  */
 export function ClosedSection({
-  eyebrow,
   title,
-  accent,
   notice,
+  icon = 'ticket',
 }: {
-  eyebrow: string;
   title: string;
-  accent: string;
   notice: string;
+  icon?: string;
 }) {
   return (
     <>
+      <SectionHead as="h1" title={title} />
       <Reveal>
-        <span className="eyebrow">{eyebrow}</span>
-        <h2 className="h2">
-          {title} <em>{accent}</em>
-        </h2>
-      </Reveal>
-
-      <Reveal>
-        <div className="closed-box">
-          <span className="lock" aria-hidden="true">
-            🔒
-          </span>
-          <h3 className="serif">Әзірге жабық</h3>
+        <Facet className="closed">
+          <Icon name={icon} className="closed-icon" />
+          <p className="closed-title">Әзірге жабық</p>
           <p>{notice}</p>
-          <Link className="btn btn-fire" href="/dauys">
-            Дауыс беруге өту
-          </Link>
-        </div>
+          <div className="closed-actions">
+            <Link className="btn btn-gold" href="/otinim">
+              Өтінім тапсыру
+            </Link>
+            <Link className="btn btn-ghost" href="/dauys">
+              Дауыс беру
+            </Link>
+          </div>
+        </Facet>
       </Reveal>
     </>
   );

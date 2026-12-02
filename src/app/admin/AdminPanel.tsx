@@ -1,8 +1,11 @@
-﻿'use client';
+'use client';
 
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import type { AdjustmentRow, AdminTeamRow, ClaimRow, ClaimSummary } from '@/lib/admin-data';
+import type { ApplicationRow } from '@/lib/applications-repo';
+import { PROJECTS, projectTitle } from '@/lib/projects';
+import { ApplicationsTab } from './ApplicationsTab';
 import type { SiteSettings } from '@/lib/content';
 import type { Duel } from '@/lib/duels';
 import { DuelsTab } from './DuelsTab';
@@ -11,7 +14,7 @@ import { maskPhone } from '@/lib/phone';
 
 const ADJUST_STEPS = [1, 10, 100, 1000];
 
-type Tab = 'claims' | 'teams' | 'duels' | 'content';
+type Tab = 'apps' | 'claims' | 'teams' | 'duels' | 'content';
 
 export function AdminPanel({
   teams,
@@ -20,6 +23,7 @@ export function AdminPanel({
   adjustments,
   settings,
   duels,
+  apps,
   dbOk,
 }: {
   teams: AdminTeamRow[];
@@ -28,10 +32,11 @@ export function AdminPanel({
   adjustments: AdjustmentRow[];
   settings: SiteSettings;
   duels: Duel[];
+  apps: ApplicationRow[];
   dbOk: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('claims');
+  const [tab, setTab] = useState<Tab>('apps');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -70,9 +75,9 @@ export function AdminPanel({
   return (
     <div className="admin">
       <div className="admin-head">
-        <h1>Мөлдір өлең</h1>
+        <h1>Мөлдір әлем</h1>
         <div className="admin-head-right">
-          <a className="text-link" href="/dauys" target="_blank" rel="noreferrer">
+          <a className="text-link" href="/" target="_blank" rel="noreferrer">
             Открыть сайт
           </a>
           <LogoutButton />
@@ -100,8 +105,11 @@ export function AdminPanel({
       {flash ? <p className="banner good">{flash}</p> : null}
 
       <div className="tabs">
+        <button className={tab === 'apps' ? 'on' : ''} onClick={() => setTab('apps')} type="button">
+          Өтінімдер
+        </button>
         <button className={tab === 'claims' ? 'on' : ''} onClick={() => setTab('claims')} type="button">
-          Заявки и сверка
+          Голоса и сверка
         </button>
         <button className={tab === 'teams' ? 'on' : ''} onClick={() => setTab('teams')} type="button">
           Города
@@ -114,7 +122,9 @@ export function AdminPanel({
         </button>
       </div>
 
-      {tab === 'claims' ? (
+      {tab === 'apps' ? (
+        <ApplicationsTab apps={apps} busy={busy} send={send} />
+      ) : tab === 'claims' ? (
         <ClaimsTab
           claims={claims}
           summary={summary}
@@ -373,6 +383,47 @@ function ClaimsTab({
           </table>
         </div>
       )}
+
+      <ResetVotes busy={busy} send={send} />
+    </>
+  );
+}
+
+/**
+ * Обнуление голосов. Ничего не удаляет: счётчик начинает считать с этой
+ * минуты, старые заявки остаются в базе. Подтверждается словом, чтобы не
+ * нажать случайно посреди эфира.
+ */
+function ResetVotes({ busy, send }: { busy: boolean; send: Send }) {
+  const [confirm, setConfirm] = useState('');
+
+  return (
+    <>
+      <h2>Обнулить голоса</h2>
+      <div className="team-admin">
+        <p className="hint">
+          Счётчики всех городов станут 0, журнал и список заявок начнутся заново. Старые записи не
+          удаляются и остаются в базе. Чтобы подтвердить, впишите слово НӨЛДЕУ.
+        </p>
+        <div className="grid2">
+          <label>
+            Подтверждение
+            <input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="НӨЛДЕУ" />
+          </label>
+          <div className="reset-actions">
+            <button
+              className="mini no mini-btn"
+              type="button"
+              disabled={busy || confirm.trim() !== 'НӨЛДЕУ'}
+              onClick={async () => {
+                if (await send({ action: 'votes.reset', confirm: confirm.trim() }, 'Голоса обнулены')) setConfirm('');
+              }}
+            >
+              Обнулить голоса
+            </button>
+          </div>
+        </div>
+      </div>
     </>
   );
 }
@@ -576,13 +627,70 @@ function ContentTab({
     hero_tag_2: settings.heroTags[1] ?? '',
     hero_tag_3: settings.heroTags[2] ?? '',
     closed_notice: settings.closedNotice,
-  });
+    ...Object.fromEntries(
+      PROJECTS.flatMap((p) => {
+        const c = settings.projects[p.slug];
+        return [
+          [`price_${p.slug}`, String(c.price)],
+          [`pay_url_${p.slug}`, c.payUrl],
+          [`open_${p.slug}`, c.open ? 'true' : 'false'],
+          [`contract_${p.slug}`, c.contract],
+        ];
+      }),
+    ),
+  } as Record<string, string>);
 
   const set = (key: keyof typeof values) => (e: { target: { value: string } }) =>
     setValues((prev) => ({ ...prev, [key]: e.target.value }));
 
   return (
     <>
+      <h2>Заявки: взносы, ссылки ИП, договоры</h2>
+      {PROJECTS.map((p) => (
+        <div className="team-admin" key={p.slug}>
+          <div className="team-admin-top">
+            <b>{projectTitle(p)}</b>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={values[`open_${p.slug}`] === 'true'}
+                onChange={(e) =>
+                  setValues((prev) => ({ ...prev, [`open_${p.slug}`]: e.target.checked ? 'true' : 'false' }))
+                }
+              />
+              Приём заявок открыт
+            </label>
+          </div>
+          <div className="grid2">
+            <label>
+              Взнос, ₸
+              <input type="number" min={0} value={values[`price_${p.slug}`]} onChange={set(`price_${p.slug}`)} />
+            </label>
+            <label>
+              Ссылка на оплату (ИП)
+              <input value={values[`pay_url_${p.slug}`]} onChange={set(`pay_url_${p.slug}`)} placeholder="https://pay.kaspi.kz/pay/..." />
+            </label>
+          </div>
+          {!values[`pay_url_${p.slug}`]?.trim() ? (
+            <p className="hint bad">
+              Ссылки на оплату нет: заявка сохранится, а человеку напишут, что ссылку пришлют организаторы.
+            </p>
+          ) : null}
+          <label className="full">
+            Текст договора
+            <textarea
+              value={values[`contract_${p.slug}`]}
+              onChange={set(`contract_${p.slug}`)}
+              rows={8}
+              placeholder="Вставьте сюда текст договора от заказчицы. Первая строка станет заголовком."
+            />
+          </label>
+          {!values[`contract_${p.slug}`]?.trim() ? (
+            <p className="hint bad">Договор не задан — участникам показывается черновой текст согласия.</p>
+          ) : null}
+        </div>
+      ))}
+
       <h2>Голосование</h2>
       <div className="team-admin">
         <div className="grid2">

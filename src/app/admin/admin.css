@@ -1,3 +1,9 @@
+/* Переменные старой палитры, на которых держится админка. */
+.admin{--line:rgba(228,188,106,.22);--card:rgba(21,29,77,.6);--muted:rgba(246,237,219,.6);
+  --paper:#F6EDDB;--moldir:#8FE6E2;--magenta:#C7A4FF;--gold:#E4BC6A;font-family:var(--f-body)}
+.admin-head h1,.admin h2,.acard b{font-family:var(--f-display)!important;font-weight:700!important}
+.admin .tabs button.on{background:linear-gradient(95deg,#E4BC6A,#FFE8B0);color:#1B1404}
+
 /* Админка — рабочий инструмент: плотно, без анимаций, всё видно сразу. */
 .admin{max-width:1100px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 18px 90px}
 .admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -111,3 +117,32 @@ td.row-actions{display:flex;gap:6px;white-space:nowrap}
 .poster-preview{display:block;width:100%;max-width:420px;height:auto;border-radius:14px;
   border:1px solid var(--line);margin-bottom:14px}
 .team-admin label input[type=file]{padding:10px;font-size:13px}
+
+
+/* --- заявки --- */
+.apps{display:grid;gap:10px}
+.app{background:var(--card);border:1px solid var(--line)}
+.app.open{border-color:var(--gold)}
+.app-head{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:center;width:100%;
+  padding:14px 16px;text-align:left;background:none;border:0;cursor:pointer;color:var(--paper)}
+.app-id{font-weight:800;color:var(--gold);font-size:13px}
+.app-who b{display:block;font-size:15px}
+.app-who small{color:var(--muted);font-size:12.5px}
+.app-date{grid-column:2/4;font-size:12px;color:var(--muted)}
+.app-body{padding:4px 16px 18px;border-top:1px solid var(--line)}
+.app-body h3{font-family:var(--f-display);font-size:19px;margin:18px 0 6px;color:var(--gold)}
+.app-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.app-photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border:1px solid var(--line)}
+.app-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin-top:14px;font-size:14px}
+.app-facts dt{color:var(--muted)}
+.app-facts a{color:var(--moldir)}
+.app-text{white-space:pre-line;font-size:14px;line-height:1.6;color:var(--paper)}
+.app-text.verse{font-family:var(--f-display);font-size:17px}
+.app-links{padding-left:18px;font-size:14px}
+.app-links a{color:var(--moldir);word-break:break-all}
+.app-sign{background:#FBF6EA;padding:8px;max-width:420px}
+.app-sign img{width:100%;height:auto}
+.app-contract{margin-top:10px;font-size:13px;color:var(--muted)}
+.app-contract summary{cursor:pointer}
+.app-actions{margin-top:18px;flex-wrap:wrap}
+.reset-actions{display:flex;align-items:flex-end}

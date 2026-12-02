@@ -2,13 +2,14 @@
 import { redirect } from 'next/navigation';
 import { loadAdjustments, loadAdminTeams, loadClaimSummary, loadClaims } from '@/lib/admin-data';
 import { isAdmin } from '@/lib/admin-guard';
+import { loadApplications, type ApplicationRow } from '@/lib/applications-repo';
 import { loadSettings, loadTeams } from '@/lib/content';
 import { loadDuels } from '@/lib/duels';
 import { AdminPanel } from './AdminPanel';
 import './admin.css';
 
 export const metadata: Metadata = {
-  title: 'Админка | Мөлдір өлең',
+  title: 'Админка',
   robots: { index: false, follow: false },
 };
 
@@ -47,17 +48,21 @@ export default async function AdminPage() {
     todaySum: 0,
   };
   let adjustments: Awaited<ReturnType<typeof loadAdjustments>> = [];
+  let apps: ApplicationRow[] = [];
   let dbOk = teamsOk;
 
   if (teamsOk) {
     try {
-      [adminTeams, claims, summary, adjustments] = await Promise.all([
+      [adminTeams, claims, summary, adjustments, apps] = await Promise.all([
         loadAdminTeams(teams),
         loadClaims('all'),
         loadClaimSummary(),
         loadAdjustments(),
+        loadApplications(),
       ]);
-    } catch {
+    } catch (err) {
+      // В логах Vercel видно, какой именно запрос упал, — иначе остаётся только «база недоступна».
+      console.error('[admin] не удалось загрузить данные', err);
       dbOk = false;
     }
   }
@@ -71,6 +76,7 @@ export default async function AdminPage() {
       adjustments={adjustments}
       settings={settings}
       duels={duels}
+      apps={apps}
       dbOk={dbOk}
     />
   );

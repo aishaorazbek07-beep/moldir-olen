@@ -1,9 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { fmt, tenge } from '@/lib/format';
 import type { TeamWithStats } from '@/lib/votes';
 import { CityPhoto } from './CityPhoto';
+import { Divider } from './ornament';
 import { Reveal } from './Reveal';
 import { VoteFlow } from './VoteFlow';
 
@@ -19,6 +20,7 @@ export function VoteSection({
   title,
   lead,
   note,
+  available = true,
 }: {
   initialTeams: TeamWithStats[];
   votePrice: number;
@@ -26,6 +28,11 @@ export function VoteSection({
   title: string;
   lead: string;
   note: string;
+  /**
+   * База доступна. Без неё голос не записать, а человек уже заплатил бы в Kaspi —
+   * поэтому кнопки голосования прячем, а счёт показываем.
+   */
+  available?: boolean;
 }) {
   const [teams, setTeams] = useState(initialTeams);
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
@@ -55,23 +62,32 @@ export function VoteSection({
   return (
     <>
       <Reveal>
-        <div className="sec-head">
-          <span className="eyebrow">{eyebrow}</span>
-          <h2 className="h2">{title}</h2>
+        <header className="sec-head">
+          <Divider />
+          {eyebrow ? <p className="kicker">{eyebrow}</p> : null}
+          <h1 className="h2">{title}</h1>
           <p className="lead">{lead}</p>
-        </div>
+        </header>
 
         <div className="card-head">
           <i />
-          <b>
-            1 дауыс — {tenge(votePrice)}
-          </b>
+          <b>1 дауыс — {tenge(votePrice)}</b>
           <i />
         </div>
+        {available ? (
+          note ? <p className="arena-note">{note}</p> : null
+        ) : (
+          <p className="arena-note">Дауыс беру уақытша тоқтатылды.</p>
+        )}
 
         <div className="arena">
           {teams.map((team, i) => (
-            <Slot key={team.slug} team={team} index={i} onVote={() => setActiveSlug(team.slug)} />
+            <Slot
+              key={team.slug}
+              team={team}
+              index={i}
+              onVote={available ? () => setActiveSlug(team.slug) : null}
+            />
           ))}
         </div>
 
@@ -100,7 +116,7 @@ function Slot({
 }: {
   team: TeamWithStats;
   index: number;
-  onVote: () => void;
+  onVote: (() => void) | null;
 }) {
   return (
     <>
@@ -124,9 +140,11 @@ function Slot({
           </div>
           <div className="vs-pct">{team.percent}%</div>
 
-          <button className="btn btn-fire btn-vote" onClick={onVote} type="button">
-            Дауыс беру
-          </button>
+          {onVote ? (
+            <button className="btn btn-fire btn-vote" onClick={onVote} type="button">
+              Дауыс беру
+            </button>
+          ) : null}
         </div>
       </div>
     </>

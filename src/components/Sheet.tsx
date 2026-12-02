@@ -65,18 +65,20 @@ export function PhoneField({
   disabled,
   label = 'Kaspi нөміріңіз',
   hint = 'Төлем жасалған нөмірді жазыңыз.',
+  id = 'kaspi-phone',
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
   label?: string;
   hint?: string;
+  id?: string;
 }) {
   return (
     <div className="field">
-      <label htmlFor="kaspi-phone">{label}</label>
+      <label htmlFor={id}>{label}</label>
       <input
-        id="kaspi-phone"
+        id={id}
         type="tel"
         inputMode="numeric"
         autoComplete="tel"

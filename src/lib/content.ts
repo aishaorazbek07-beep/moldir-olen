@@ -1,5 +1,15 @@
 ﻿import { sql } from './db';
 import { FALLBACK_SETTINGS, FALLBACK_TEAMS } from './fallback';
+import { PROJECTS, type ProjectSlug } from './projects';
+
+/** Настройки одного проекта: взнос, ссылка ИП, открыт ли приём, текст договора. */
+export interface ProjectSettings {
+  price: number;
+  payUrl: string;
+  open: boolean;
+  /** Пустая строка — договор не задан, показывается черновик из contract.ts. */
+  contract: string;
+}
 
 export interface TeamRecord {
   id: number;
@@ -42,6 +52,7 @@ export interface SiteSettings {
   heroVerse: string;
   footerVerse: string;
   firstDuelLabel: string;
+  projects: Record<ProjectSlug, ProjectSettings>;
 }
 
 /** Ключи настроек, как они лежат в базе. */
@@ -76,6 +87,18 @@ export const SETTING_KEYS = [
   'hero_verse',
   'footer_verse',
   'first_duel_label',
+  'price_olen',
+  'price_oqushy',
+  'price_auen',
+  'pay_url_olen',
+  'pay_url_oqushy',
+  'pay_url_auen',
+  'open_olen',
+  'open_oqushy',
+  'open_auen',
+  'contract_olen',
+  'contract_oqushy',
+  'contract_auen',
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -185,6 +208,22 @@ duelsTitle: str('duels_title', FALLBACK_SETTINGS.duelsTitle),
         heroVerse: str('hero_verse', FALLBACK_SETTINGS.heroVerse),
         footerVerse: str('footer_verse', FALLBACK_SETTINGS.footerVerse),
         firstDuelLabel: str('first_duel_label', FALLBACK_SETTINGS.firstDuelLabel),
+        projects: Object.fromEntries(
+          PROJECTS.map((p) => {
+            const fallback = FALLBACK_SETTINGS.projects[p.slug];
+            const rawPrice = Number(map.get(`price_${p.slug}`));
+            return [
+              p.slug,
+              {
+                price: Number.isFinite(rawPrice) && rawPrice > 0 ? Math.floor(rawPrice) : fallback.price,
+                payUrl: (map.get(`pay_url_${p.slug}`) ?? '').trim(),
+                open: bool(`open_${p.slug}` as SettingKey, fallback.open),
+                // Договор хранится как есть: переносы строк в нём настоящие.
+                contract: (map.get(`contract_${p.slug}`) ?? '').trim(),
+              },
+            ];
+          }),
+        ) as Record<ProjectSlug, ProjectSettings>,
       },
       ok: true,
     };

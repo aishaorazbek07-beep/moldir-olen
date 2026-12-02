@@ -1,41 +1,24 @@
 import type { Metadata } from 'next';
-import { Reveal } from '@/components/Reveal';
+import { ApplySteps } from '@/components/ApplySteps';
+import { SectionHead } from '@/components/frame';
 
 export const metadata: Metadata = {
-  title: 'Дода форматы | Мөлдір өлең',
-  description: 'Мөлдір өлең доласы қалай өтеді: іріктеуден суперфиналға дейін.',
+  title: 'Дода форматы',
+  description: 'Мөлдір өлең додасы қалай өтеді: іріктеуден суперфиналға дейін.',
 };
 
 const STEPS = [
-  { title: 'Онлайн іріктеу', text: 'Өтінім тапсырған ақындар арасынан үздіктер таңдалады.' },
-  { title: 'Поэзия кештері', text: 'Әр сәрсенбі сайын командалар сахнада бақ сынасады.' },
-  { title: 'Халық дауысы', text: 'Аз дауыс жинаған команда додадан шығып отырады.' },
-  { title: 'Суперфинал', text: 'Үш үздік команда бас жүлде үшін күш сынасады.' },
+  { title: 'Онлайн іріктеу', text: 'Өтінім тапсырған ақындар арасынан үздіктер таңдалады.', icon: 'poems' },
+  { title: 'Дуэль кештері', text: 'Әр кеште екі өңірдің ақындары сахнада бақ сынасады.', icon: 'duel' },
+  { title: 'Халық дауысы', text: 'Жеңімпазды көрермен дауысы шешеді, әр дауыс саналады.', icon: 'vote' },
+  { title: 'Суперфинал', text: 'Үздік өңірлер бас жүлде үшін кездеседі.', icon: 'ticket' },
 ];
 
 export default function FormatPage() {
   return (
-    <section className="page-top">
-      <Reveal>
-        <span className="eyebrow">Формат</span>
-        <h2 className="h2">
-          Дода қалай <em>өтеді?</em>
-        </h2>
-      </Reveal>
-
-      <Reveal>
-        <div className="steps">
-          {STEPS.map((step, i) => (
-            <div className="step" key={step.title}>
-              <span className="dot serif">{i + 1}</span>
-              <p>
-                <b>{step.title}</b>
-                {step.text}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Reveal>
+    <section className="page-top band">
+      <SectionHead as="h1" title="Дода қалай өтеді" />
+      <ApplySteps steps={STEPS} />
     </section>
   );
 }

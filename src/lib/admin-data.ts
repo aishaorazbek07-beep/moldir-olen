@@ -20,11 +20,14 @@ export async function loadAdminTeams(teams: TeamRecord[]): Promise<AdminTeamRow[
     sql<Array<{ team_slug: string; status: keyof TeamCounts; total: string }>>`
       select team_slug, status, coalesce(sum(quantity), 0) as total
       from claims where kind = 'vote' and team_slug is not null
+        and created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
       group by team_slug, status
     `,
     sql<Array<{ team_slug: string; total: string }>>`
       select team_slug, coalesce(sum(delta), 0) as total
-      from vote_adjustments_v2 group by team_slug
+      from vote_adjustments_v2
+      where created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
+      group by team_slug
     `,
   ]);
 
@@ -76,11 +79,13 @@ export async function loadClaims(
     status === 'all'
       ? await sql<Array<Record<string, unknown>>>`
           select id, team_slug, quantity, amount, payer_name, phone, status, created_at
-          from claims order by created_at desc limit ${limit}
+          from claims where created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
+          order by created_at desc limit ${limit}
         `
       : await sql<Array<Record<string, unknown>>>`
           select id, team_slug, quantity, amount, payer_name, phone, status, created_at
-          from claims where status = ${status} order by created_at desc limit ${limit}
+          from claims where status = ${status} and created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
+          order by created_at desc limit ${limit}
         `;
 
   return rows.map((r) => ({
@@ -116,6 +121,7 @@ export async function loadClaimSummary(): Promise<ClaimSummary> {
       count(*) filter (where created_at >= date_trunc('day', now()))      as today_count,
       coalesce(sum(amount) filter (where created_at >= date_trunc('day', now())), 0) as today_sum
     from claims
+    where created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
   `;
 
   return {
@@ -148,7 +154,8 @@ export interface AdjustmentRow {
 export async function loadAdjustments(limit = 50): Promise<AdjustmentRow[]> {
   const rows = await sql<Array<{ id: number; team_slug: string; delta: number; created_at: Date }>>`
     select id, team_slug, delta, created_at
-    from vote_adjustments_v2 order by created_at desc limit ${limit}
+    from vote_adjustments_v2 where created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
+    order by created_at desc limit ${limit}
   `;
 
   return rows.map((r) => ({

@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { Duels } from '@/components/Duels';
 import { VoteSection } from '@/components/VoteSection';
 import { loadSettings, loadTeams } from '@/lib/content';
@@ -7,7 +7,7 @@ import { loadCounts } from '@/lib/repo';
 import { buildTeams } from '@/lib/votes';
 
 export const metadata: Metadata = {
-  title: 'Дауыс беру | Мөлдір өлең',
+  title: 'Дауыс беру',
   description: 'Финалист қалаларға Kaspi арқылы дауыс беріңіз.',
 };
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function DauysPage() {
-  const [{ teams }, { settings }, { counts }, { duels }] = await Promise.all([
+  const [{ teams }, { settings }, { counts, ok: countsOk }, { duels }] = await Promise.all([
     loadTeams(),
     loadSettings(),
     loadCounts(),
@@ -27,7 +27,7 @@ export default async function DauysPage() {
   const rows = buildTeams(teams, counts);
 
   return (
-    <section className="page-top">
+    <section className="page-top band">
       <VoteSection
         initialTeams={rows}
         votePrice={settings.votePrice}
@@ -35,9 +35,12 @@ export default async function DauysPage() {
         title={settings.voteTitle}
         lead={settings.voteLead}
         note={settings.voteNote}
+        available={countsOk}
       />
 
-      <Duels duels={duels} title={settings.duelsTitle} youtubeUrl={settings.youtubeUrl} />
+      <div className="band-inner">
+        <Duels duels={duels} title={settings.duelsTitle} youtubeUrl={settings.youtubeUrl} />
+      </div>
     </section>
   );
 }

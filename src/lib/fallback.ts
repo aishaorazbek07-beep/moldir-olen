@@ -20,7 +20,7 @@ export const FALLBACK_TEAMS: TeamRecord[] = [
     kaspiUrl: 'https://pay.kaspi.kz/pay/gyhuj7li',
     displayOrder: 1,
     isActive: true,
-    imageUrl: '',
+    imageUrl: '/astana-640.webp',
   },
   {
     id: 2,
@@ -31,7 +31,7 @@ export const FALLBACK_TEAMS: TeamRecord[] = [
     kaspiUrl: 'https://pay.kaspi.kz/pay/ap4zlsap',
     displayOrder: 2,
     isActive: true,
-    imageUrl: '',
+    imageUrl: '/pavlodar-640.webp',
   },
 ];
 
@@ -64,4 +64,9 @@ duelsTitle: 'Алдағы дуэльдер',
   heroVerse: 'Өлең – жүректің тілі, халықтың үні.\nМөлдір өлең – жаңа буынның жұлдызды жолы.',
   footerVerse: 'Өлең – өлмейді, сөз – жоғалмайды.\nСебебі ол – халықпен бірге мәңгі жасайды.',
   firstDuelLabel: 'Алғашқы дуэль',
+  projects: {
+    olen: { price: 50_000, payUrl: '', open: true, contract: '' },
+    oqushy: { price: 25_000, payUrl: '', open: true, contract: '' },
+    auen: { price: 50_000, payUrl: '', open: true, contract: '' },
+  },
 };

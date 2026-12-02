@@ -3,7 +3,7 @@ import { ClosedSection } from '@/components/ClosedSection';
 import { loadSettings } from '@/lib/content';
 
 export const metadata: Metadata = {
-  title: 'Билет алу | Мөлдір өлең',
+  title: 'Билет алу',
   description: 'Поэзия кештеріне билет.',
 };
 
@@ -13,13 +13,8 @@ export default async function BiletPage() {
   const { settings } = await loadSettings();
 
   return (
-    <section className="page-top">
-      <ClosedSection
-        eyebrow="Поэзия кештері"
-        title="Билет"
-        accent="алыңыз"
-        notice={settings.closedNotice}
-      />
+    <section className="page-top band">
+      <ClosedSection title="Билет алу" notice={settings.closedNotice} icon="ticket" />
     </section>
   );
 }

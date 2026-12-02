@@ -17,11 +17,13 @@ export async function loadCounts(): Promise<{ counts: Map<string, TeamCounts>; o
         select team_slug, status, coalesce(sum(quantity), 0) as total
         from claims
         where kind = 'vote' and team_slug is not null
+          and created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
         group by team_slug, status
       `,
       sql<Array<{ team_slug: string; total: string }>>`
         select team_slug, coalesce(sum(delta), 0) as total
         from vote_adjustments_v2
+        where created_at >= coalesce(nullif((select value from settings where key = 'votes_since'), '')::timestamptz, '-infinity'::timestamptz)
         group by team_slug
       `,
     ]);

@@ -1,4 +1,5 @@
-﻿import type { Poet } from '@/lib/catalog';
+import type { Poet } from '@/lib/catalog';
+import { SectionHead } from './frame';
 import { Reveal } from './Reveal';
 
 /**
@@ -13,11 +14,7 @@ export function Poets({ poets, title, lead }: { poets: Poet[]; title: string; le
 
   return (
     <>
-      <Reveal>
-        <span className="eyebrow">Ақындар</span>
-        <h2 className="h2">{title}</h2>
-        {lead ? <p className="lead">{lead}</p> : null}
-      </Reveal>
+      <SectionHead title={title} lead={lead || undefined} />
 
       <div className="poets">
         {poets.map((poet) => (

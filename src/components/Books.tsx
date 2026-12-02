@@ -1,5 +1,6 @@
 import type { Book } from '@/lib/catalog';
 import { tenge } from '@/lib/format';
+import { SectionHead } from './frame';
 import { Reveal } from './Reveal';
 
 /** Книги поэтов проекта. Обложка задаётся ссылкой, покупка ведёт наружу. */
@@ -8,11 +9,7 @@ export function Books({ books, title, lead }: { books: Book[]; title: string; le
 
   return (
     <>
-      <Reveal>
-        <span className="eyebrow">Кітапхана</span>
-        <h2 className="h2">{title}</h2>
-        {lead ? <p className="lead">{lead}</p> : null}
-      </Reveal>
+      <SectionHead title={title} lead={lead || undefined} />
 
       <div className="books">
         {books.map((book) => (

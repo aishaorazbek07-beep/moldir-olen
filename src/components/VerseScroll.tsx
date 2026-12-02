@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 
 const VERSE =
-  'Мөлдір сөзден бастау алар ұлы жыр, ақын үні - даланың тынысы. ' +
-  'Сахнада сөз сөйлесін, халық тыңдасын - бұл поэзияның жаңа ғасыры.';
+  'Мөлдір сөзден бастау алар ұлы жыр, ақын үні — даланың тынысы. ' +
+  'Сахнада сөз сөйлесін, халық тыңдасын — бұл поэзияның жаңа ғасыры.';
 
 const ACCENTS: Record<string, string> = {
   'Мөлдір': 'cyan',
@@ -56,7 +56,7 @@ export function VerseScroll() {
   return (
     <div className="verse-scroll" id="verse" ref={wrapRef}>
       <div className="verse-sticky">
-        <div className="verse-label">Оқып көріңіз - сырғытыңыз</div>
+        <div className="verse-label">Сырғытып, оқып шығыңыз</div>
         <p className="verse-text">
           {words.map((word, i) => (
             <span
