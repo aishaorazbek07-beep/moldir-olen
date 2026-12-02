@@ -247,3 +247,15 @@ html { scrollbar-color: #a7782f #080c24; }
   .hero-photo img, .p-photo img { animation: none; transform: scale(1.06); will-change: auto; }
   .facet::before { animation-duration: 18s; }
 }
+
+/* --- ничего не должно раздвигать страницу вбок ---
+   Блик грани — слой шире самой грани: clip-path его прячет, но ширину страницы
+   он раздвигал. Слова-фоны и кольца медальонов тоже чуть выходили за край. */
+.facet { overflow: hidden; }
+.band, .p-hero, .medals { overflow-x: clip; }
+.medals { padding-block: 14px; margin-top: 82px; }
+html { overflow-x: clip; }
+@media (max-width: 420px) {
+  .medals { gap: 18px; }
+  .medal-c { width: 88px; }
+}
