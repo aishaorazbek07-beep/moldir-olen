@@ -67,7 +67,8 @@ insert into settings (key, value) values
   ('contract_olen',   ''),
   ('contract_oqushy', ''),
   ('contract_auen',   ''),
-  ('votes_since',   '')
+  ('votes_since',   ''),
+  ('pay_card',      '')
 on conflict (key) do nothing;
 
 -- --- Обнуление голосов -------------------------------------------------------

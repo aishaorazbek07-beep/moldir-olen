@@ -10,7 +10,7 @@ html { scrollbar-color: #a7782f #080c24; }
 ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e4bc6a, #a7782f); border: 3px solid #080c24; border-radius: 10px; }
 
 /* мягкий свет за курсором */
-.cursor-light { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(520px circle at var(--mx, -999px) var(--my, -999px), rgba(228, 188, 106, 0.07), transparent 42%); }
+.cursor-light { position: fixed; left: 0; top: 0; z-index: 0; width: 1040px; height: 1040px; margin: -520px 0 0 -520px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(228, 188, 106, 0.07), transparent 42%); transform: translate3d(-3000px, -3000px, 0); will-change: transform; }
 @media (pointer: coarse) { .cursor-light { display: none; } }
 
 /* фото заказчицы как фактура */
@@ -21,22 +21,21 @@ html { scrollbar-color: #a7782f #080c24; }
 .hero { isolation: isolate; }
 .hero > :not(.photo-layer):not(.hero-rays):not(.gold-dust):not(.mountains):not(.scroll-cue) { position: relative; z-index: 1; }
 .hero-photo { z-index: -1; opacity: 0.42; -webkit-mask-image: radial-gradient(120% 70% at 50% 34%, #000 22%, transparent 74%); mask-image: radial-gradient(120% 70% at 50% 34%, #000 22%, transparent 74%); }
-.hero-photo img { filter: brightness(0.6) saturate(1.35) sepia(0.2); animation: kenburns 32s ease-in-out infinite alternate; }
+.hero-photo img { filter: brightness(0.6) saturate(1.35) sepia(0.2); animation: kenburns 32s ease-in-out infinite alternate; will-change: transform; }
 @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1.14) translate3d(-1.5%, -2%, 0); } }
 
 .hero-rays {
-  position: absolute; left: 50%; top: 30%; z-index: -1; width: 170vmax; height: 170vmax; translate: -50% -50%; pointer-events: none;
+  position: absolute; left: 50%; top: 30%; z-index: -1; width: 130vmax; height: 130vmax; translate: -50% -50%; pointer-events: none;
   background: repeating-conic-gradient(from 0deg, rgba(255, 226, 160, 0.075) 0deg 2.5deg, transparent 2.5deg 11deg);
   -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 12%, transparent 40%);
   mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 12%, transparent 40%);
-  animation: spin-r 160s linear infinite;
 }
 @keyframes spin-r { to { rotate: 360deg; } }
 .gold-dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
 .ring-text { overflow: visible; }
 .ring-text text { font-family: var(--f-body); font-weight: 800; font-size: 10.5px; fill: var(--gold); letter-spacing: 0.5px; }
-.hero-ring { position: absolute; inset: -15%; width: 130%; height: 130%; opacity: 0; animation: ring-fade 1.4s ease 2.1s forwards, spin 90s linear infinite reverse; }
+.hero-ring { position: absolute; inset: -15%; width: 130%; height: 130%; opacity: 0; animation: ring-fade 1.4s ease 2.1s forwards, spin 90s linear infinite reverse; will-change: transform; }
 .hero-ring text { fill: rgba(242, 208, 138, 0.8); font-size: 9.5px; }
 @keyframes ring-fade { to { opacity: 1; } }
 
@@ -47,16 +46,16 @@ html { scrollbar-color: #a7782f #080c24; }
   background: linear-gradient(100deg, transparent 42%, rgba(255, 255, 255, 0.95) 50%, transparent 58%);
   background-size: 260% 100%; background-position: 130% 0;
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: sweep 7s ease-in-out 3.2s infinite;
+  animation: sweep 2.2s ease-in-out 3.2s 1 both;
 }
-@keyframes sweep { 0% { background-position: 130% 0; } 30%, 100% { background-position: -30% 0; } }
+@keyframes sweep { from { background-position: 130% 0; } to { background-position: -30% 0; } }
 
 /* --- лента ою-өрнек --- */
 .orn-band { position: relative; margin-top: 56px; overflow: hidden; color: rgba(228, 188, 106, 0.6); -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
 .orn-band svg { display: block; }
 .orn-band.spaced { margin-top: 100px; }
-.orn-shine { position: absolute; inset: 0; mix-blend-mode: screen; background: linear-gradient(100deg, transparent 44%, rgba(255, 232, 176, 0.4) 50%, transparent 56%); background-size: 300% 100%; animation: orn-shine 8s linear infinite; }
-@keyframes orn-shine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.orn-shine { position: absolute; top: 0; bottom: 0; left: 0; width: 22%; background: linear-gradient(90deg, transparent, rgba(255, 232, 176, 0.22), transparent); transform: translateX(-100%); animation: orn-shine 9s linear infinite; will-change: transform; }
+@keyframes orn-shine { to { transform: translateX(560%); } }
 
 /* --- слово-фон за заголовком --- */
 .sec-head.has-ghost { position: relative; isolation: isolate; padding-top: 8px; }
@@ -73,7 +72,7 @@ html { scrollbar-color: #a7782f #080c24; }
   background: radial-gradient(circle at 50% 35%, rgba(255, 232, 176, 0.12), rgba(10, 15, 44, 0.96) 62%);
   box-shadow: 0 0 0 1px var(--tone), 0 0 0 5px rgba(8, 12, 36, 0.92), 0 0 0 6px var(--line), 0 14px 36px -12px var(--tone-glow);
 }
-.seal-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 36s linear infinite; }
+.seal-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 36s linear infinite; will-change: transform; }
 .seal-ring text { fill: var(--tone); font-size: 12.5px; letter-spacing: 0.6px; }
 .seal-core { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .seal-core b { font-family: var(--f-display); font-size: 2.15rem; font-weight: 700; color: var(--tone-hi); text-shadow: 0 0 18px var(--tone-glow); }
@@ -105,7 +104,7 @@ html { scrollbar-color: #a7782f #080c24; }
   background: radial-gradient(circle at 50% 28%, rgba(228, 188, 106, 0.16), rgba(10, 15, 44, 0.92) 70%);
   box-shadow: inset 0 0 0 1px var(--line), 0 0 0 5px rgba(8, 12, 36, 0.85), 0 0 0 6px rgba(228, 188, 106, 0.16), 0 20px 40px -20px rgba(228, 188, 106, 0.5);
 }
-.medal-ring { position: absolute; inset: -12px; border-radius: 50%; border: 1px dashed rgba(228, 188, 106, 0.42); animation: spin 40s linear infinite; }
+.medal-ring { position: absolute; inset: -12px; border-radius: 50%; border: 1px dashed rgba(228, 188, 106, 0.42); animation: spin 40s linear infinite; will-change: transform; }
 .medal-c:nth-child(2) .medal-ring { animation-direction: reverse; animation-duration: 52s; }
 .medal-ring::before { content: ""; position: absolute; top: -4px; left: 50%; width: 7px; height: 7px; background: var(--gold); transform: translateX(-50%) rotate(45deg); box-shadow: 0 0 10px var(--gold); }
 .medal-c b { font-family: var(--f-display); font-size: clamp(2.1rem, 9vw, 3.4rem); font-weight: 600; line-height: 1; color: var(--gold-hi); text-shadow: 0 0 24px rgba(228, 188, 106, 0.5); }
@@ -113,7 +112,7 @@ html { scrollbar-color: #a7782f #080c24; }
 .prize-strip { display: flex; align-items: center; gap: 16px; max-width: 760px; margin: 46px auto 0; padding: 0 18px; text-align: center; }
 .prize-strip-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .prize-strip-line:last-child { background: linear-gradient(90deg, var(--gold), transparent); }
-.prize-strip b { display: block; font-family: var(--f-display); font-size: clamp(2.3rem, 10vw, 3.6rem); font-weight: 700; line-height: 1; background: var(--foil); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: foil 9s ease-in-out infinite; }
+.prize-strip b { display: block; font-family: var(--f-display); font-size: clamp(2.3rem, 10vw, 3.6rem); font-weight: 700; line-height: 1; background: var(--foil); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; background-position: 35% 50%; }
 .prize-strip span { font-size: 0.82rem; color: var(--silk-2); }
 
 /* --- светящийся ромб бежит по нити шагов --- */
@@ -139,9 +138,9 @@ html { scrollbar-color: #a7782f #080c24; }
 .poster::after { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(255, 232, 176, 0.35); pointer-events: none; }
 .poster-kicker { position: absolute; top: 20px; left: 0; right: 0; text-align: center; font-family: var(--f-display); font-style: italic; font-size: 1.6rem; color: var(--gold-hi); text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
 .poster-vs { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #151d4d 56%, rgba(8, 12, 36, 0.94) 57%); box-shadow: 0 0 0 1px var(--gold), 0 0 0 6px rgba(8, 12, 36, 0.7), 0 0 50px rgba(228, 188, 106, 0.55); }
-.poster-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 30s linear infinite; }
+.poster-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 30s linear infinite; will-change: transform; }
 .poster-ring text { font-size: 12px; }
-.poster-vs b { position: relative; font-family: var(--f-display); font-style: italic; font-size: 2.5rem; font-weight: 700; background: var(--foil); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: foil 9s ease-in-out infinite; }
+.poster-vs b { position: relative; font-family: var(--f-display); font-style: italic; font-size: 2.5rem; font-weight: 700; background: var(--foil); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; background-position: 35% 50%; }
 .poster-name { position: absolute; bottom: 66px; width: 44%; font-family: var(--f-display); font-size: clamp(1.45rem, 5.8vw, 2.5rem); font-weight: 700; line-height: 1.02; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); }
 .poster-name.a { left: 5%; text-align: left; }
 .poster-name.b { right: 5%; text-align: right; }
@@ -195,6 +194,23 @@ html { scrollbar-color: #a7782f #080c24; }
 .copy-btn { padding: 6px 12px; font-size: 0.78rem; font-weight: 800; color: var(--tone-hi); background: rgba(8, 12, 36, 0.6); border: 1px solid var(--line); cursor: pointer; transition: border-color 0.3s; }
 .copy-btn:hover { border-color: var(--tone); }
 
+/* карта для перевода: крупный номер, нажатие копирует */
+.pay-card {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px 12px;
+  width: 100%; max-width: 360px; aspect-ratio: 1.586; margin: 0 auto 16px; padding: 18px 20px; text-align: left; cursor: pointer;
+  color: #1b1404; border: 0; border-radius: 14px; overflow: hidden;
+  background: linear-gradient(125deg, #b4842f 0%, #f3d791 30%, #fff1c6 42%, #e4bc6a 58%, #a7782f 100%);
+  box-shadow: 0 18px 40px -16px rgba(228, 188, 106, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  transition: transform 0.25s var(--ease);
+}
+.pay-card:active { transform: scale(0.98); }
+.pay-card-chip { width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #e9d3a0, #b18a45); box-shadow: inset 0 0 0 1px rgba(80, 50, 10, 0.35); }
+.pay-card-brand { justify-self: end; font-family: var(--f-display); font-style: italic; font-size: 1.1rem; font-weight: 700; }
+.pay-card-num { grid-column: 1 / -1; font-family: var(--f-body); font-size: clamp(1.25rem, 6.2vw, 1.6rem); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pay-card-hint { grid-column: 1 / -1; justify-self: start; padding: 4px 10px; font-size: 0.74rem; font-weight: 800; background: rgba(27, 20, 4, 0.12); border-radius: 999px; }
+.pay-card.copied .pay-card-hint { color: #fbf6ea; background: #1d2a7a; }
+.copy-card { margin-bottom: 12px; }
+
 .field-row { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
 .auto-value { display: block; padding: 13px 10px; text-align: center; font-family: var(--f-display); font-size: 1.35rem; font-weight: 600; color: var(--tone-hi); border: 1px dashed var(--line); }
 
@@ -206,12 +222,12 @@ html { scrollbar-color: #a7782f #080c24; }
 .p-hero { isolation: isolate; overflow: hidden; max-width: none; }
 .p-hero > :not(.photo-layer):not(.hero-rays) { position: relative; z-index: 1; }
 .p-photo { z-index: -1; opacity: 0.36; -webkit-mask-image: radial-gradient(110% 70% at 50% 30%, #000 20%, transparent 72%); mask-image: radial-gradient(110% 70% at 50% 30%, #000 20%, transparent 72%); }
-.p-photo img { filter: brightness(0.6) saturate(1.25); animation: kenburns 32s ease-in-out infinite alternate; }
+.p-photo img { filter: brightness(0.6) saturate(1.25); animation: kenburns 32s ease-in-out infinite alternate; will-change: transform; }
 .tone-aqua .p-photo img { filter: brightness(0.6) saturate(0.9) hue-rotate(150deg); }
 .tone-violet .p-photo img { filter: brightness(0.6) saturate(1.1) hue-rotate(225deg); }
 .p-hero .hero-rays { top: 22%; }
 .p-stage { width: min(100%, 340px); height: auto; aspect-ratio: 1; }
-.p-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 80s linear infinite reverse; }
+.p-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 80s linear infinite reverse; will-change: transform; }
 .p-ring text { fill: var(--tone); font-size: 9.5px; }
 .p-motif { width: 66%; height: 66%; }
 .p-logo { width: 62%; }
@@ -219,4 +235,15 @@ html { scrollbar-color: #a7782f #080c24; }
 @media (prefers-reduced-motion: reduce) {
   .hero-ring, .p-ring, .seal-ring, .medal-ring, .poster-ring { opacity: 1; }
   .apply-steps::after, .orn-shine { display: none; }
+}
+
+/* --- экономия: анимации вне экрана стоят на паузе (класс ставит MotionGate) --- */
+.offscreen, .offscreen *, .offscreen::before, .offscreen::after, .offscreen *::before, .offscreen *::after { animation-play-state: paused !important; }
+
+/* --- телефоны: фоновые слои без постоянного движения — кадры уходят на прокрутку --- */
+@media (max-width: 760px) {
+  .sky-grain, .sky-stars.s3 { display: none; }
+  .sky-silk, .sky-glow { animation: none; }
+  .hero-photo img, .p-photo img { animation: none; transform: scale(1.06); will-change: auto; }
+  .facet::before { animation-duration: 18s; }
 }

@@ -32,6 +32,7 @@ export async function ApplyPage({ slug }: { slug: ProjectSlug }) {
         project={project}
         price={conf.price}
         payUrl={conf.payUrl}
+        payCard={settings.payCard}
         contract={contractFor(project, conf.price, conf.contract)}
       />
     </section>

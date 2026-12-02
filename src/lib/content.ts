@@ -60,6 +60,11 @@ export interface SiteSettings {
   footerVerse: string;
   firstDuelLabel: string;
   projects: Record<ProjectSlug, ProjectSettings>;
+  /**
+   * Номер карты для перевода взноса, только цифры. Хранится в базе, а не в
+   * коде: репозиторий публичный, и номер остался бы в истории навсегда.
+   */
+  payCard: string;
 }
 
 /** Ключи настроек, как они лежат в базе. */
@@ -106,6 +111,7 @@ export const SETTING_KEYS = [
   'contract_olen',
   'contract_oqushy',
   'contract_auen',
+  'pay_card',
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -233,6 +239,7 @@ duelsTitle: str('duels_title', FALLBACK_SETTINGS.duelsTitle),
             ];
           }),
         ) as Record<ProjectSlug, ProjectSettings>,
+        payCard: (map.get('pay_card') ?? '').replace(/\D/g, '').slice(0, 19),
       },
       ok: true,
     };

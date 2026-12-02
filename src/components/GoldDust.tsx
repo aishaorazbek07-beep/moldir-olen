@@ -20,7 +20,9 @@ export function GoldDust({ count = 70 }: { count?: number }) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    // На телефоне пыли меньше и холст в меньшем разрешении: разницы на глаз нет, а кадров больше.
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const total = innerWidth < 700 ? Math.round(count * 0.55) : count;
     let w = 0;
     let h = 0;
 
@@ -34,7 +36,7 @@ export function GoldDust({ count = 70 }: { count?: number }) {
     resize();
 
     const palette = ['255,236,190', '228,188,106', '255,248,230', '242,208,138'];
-    const parts = Array.from({ length: count }, () => spawn(true));
+    const parts = Array.from({ length: total }, () => spawn(true));
 
     function spawn(anywhere: boolean) {
       const big = Math.random() < 0.12;

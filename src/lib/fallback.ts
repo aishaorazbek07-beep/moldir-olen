@@ -70,4 +70,5 @@ duelsTitle: 'Алдағы дуэльдер',
     oqushy: { price: 25_000, payUrl: DEFAULT_PAY_URL, open: true, contract: '' },
     auen: { price: 50_000, payUrl: DEFAULT_PAY_URL, open: true, contract: '' },
   },
+  payCard: '',
 };

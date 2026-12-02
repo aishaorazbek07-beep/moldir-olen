@@ -72,11 +72,14 @@ export function ApplyWizard({
   project,
   price,
   payUrl,
+  payCard,
   contract,
 }: {
   project: Project;
   price: number;
   payUrl: string;
+  /** Номер карты для перевода (цифры) или пустая строка. */
+  payCard: string;
   contract: string;
 }) {
   const draftKey = `mo_apply_${project.slug}`;
@@ -308,6 +311,35 @@ export function ApplyWizard({
 
   // --- разметка ------------------------------------------------------------
   const payLink = created?.payUrl ?? payUrl;
+  const card = payCard.replace(/\D/g, '');
+  const cardGroups = card.replace(/(\d{4})(?=\d)/g, '$1 ');
+
+  // Копирование: сначала буфер обмена браузера, на старых телефонах — запасной путь.
+  const copy = async (text: string) => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }
+  };
   // Ссылка вида wa.me/7701… — значит, платят переводом на Kaspi Gold по этому номеру.
   const waNumber = /^https?:\/\/(?:www\.)?wa\.me\/(\d{10,15})/.exec(payLink)?.[1] ?? null;
   const waPhone = waNumber ? formatPhoneForDisplay(normalizePhone(waNumber) ?? waNumber) : '';
@@ -657,23 +689,41 @@ export function ApplyWizard({
                   // и сообщение ей в WhatsApp — уже с номером заявки.
                   <div className="gold-pay">
                     <p className="gold-pay-title">Kaspi Gold аударымы</p>
+
+                    {card ? (
+                      // Номер карты — крупно, как на самой карте; нажатие копирует его целиком.
+                      <button
+                        type="button"
+                        className={`pay-card${copied ? ' copied' : ''}`}
+                        onClick={() => void copy(card)}
+                        aria-label="Карта нөмірін көшіру"
+                      >
+                        <span className="pay-card-chip" aria-hidden="true" />
+                        <span className="pay-card-brand">Kaspi Gold</span>
+                        <span className="pay-card-num">{cardGroups}</span>
+                        <span className="pay-card-hint">{copied ? 'Көшірілді' : 'Басып көшіріңіз'}</span>
+                      </button>
+                    ) : null}
+
                     <ol className="gold-steps">
-                      <li>
-                        <span>Kaspi-де «Аударымдар» → «Kaspi клиентіне» бөліміне өтіңіз.</span>
-                      </li>
-                      <li>
-                        <span>Нөмір:</span>
-                        <b className="gold-phone">{waPhone}</b>
-                        <button
-                          type="button"
-                          className="copy-btn"
-                          onClick={() => {
-                            void navigator.clipboard?.writeText(`+${waNumber}`).then(() => setCopied(true));
-                          }}
-                        >
-                          {copied ? 'Көшірілді' : 'Көшіру'}
-                        </button>
-                      </li>
+                      {card ? (
+                        <li>
+                          <span>Карта нөмірін көшіріп, Kaspi-де «Аударымдар» бөлімінен карта нөмірі бойынша аударыңыз.</span>
+                        </li>
+                      ) : (
+                        <>
+                          <li>
+                            <span>Kaspi-де «Аударымдар» → «Kaspi клиентіне» бөліміне өтіңіз.</span>
+                          </li>
+                          <li>
+                            <span>Нөмір:</span>
+                            <b className="gold-phone">{waPhone}</b>
+                            <button type="button" className="copy-btn" onClick={() => void copy(`+${waNumber}`)}>
+                              {copied ? 'Көшірілді' : 'Көшіру'}
+                            </button>
+                          </li>
+                        </>
+                      )}
                       <li>
                         <span>Сомасы:</span>
                         <b>{tenge(price)}</b>
@@ -682,6 +732,12 @@ export function ApplyWizard({
                         <span>Аударған соң чекті WhatsApp-қа жіберіңіз.</span>
                       </li>
                     </ol>
+
+                    {card ? (
+                      <button type="button" className="btn btn-ghost btn-block copy-card" onClick={() => void copy(card)}>
+                        {copied ? 'Карта нөмірі көшірілді' : 'Карта нөмірін көшіру'}
+                      </button>
+                    ) : null}
                     <a
                       className={`btn btn-tone btn-block${payOpened ? ' is-done' : ''}`}
                       href={waHref}

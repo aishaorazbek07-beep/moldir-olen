@@ -98,13 +98,6 @@ export function Emblem({ className = '' }: { className?: string }) {
         </g>
       </g>
 
-      <g className="em-glints" fill="#FFF4D6">
-        <path d={SPARK} transform="translate(-58 -58) scale(.7)" style={{ '--d': '0s' } as CSSProperties} />
-        <path d={SPARK} transform="translate(64 -40) scale(.5)" style={{ '--d': '1.4s' } as CSSProperties} />
-        <path d={SPARK} transform="translate(46 62) scale(.62)" style={{ '--d': '2.6s' } as CSSProperties} />
-        <path d={SPARK} transform="translate(-66 38) scale(.45)" style={{ '--d': '3.5s' } as CSSProperties} />
-        <path d={SPARK} transform="scale(.55)" style={{ '--d': '2s' } as CSSProperties} />
-      </g>
     </svg>
   );
 }

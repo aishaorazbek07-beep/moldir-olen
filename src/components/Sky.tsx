@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { MotionGate } from './MotionGate';
 import { Silk } from './ornament';
 
 /**
@@ -13,6 +14,7 @@ import { Silk } from './ornament';
  */
 export function Sky() {
   const threadRef = useRef<HTMLDivElement>(null);
+  const lightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let ticking = false;
@@ -34,11 +36,21 @@ export function Sky() {
     addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    // Мягкий свет за курсором — только для мыши, на телефоне его нет.
+    // Мягкий свет за курсором — только для мыши. Двигается через transform
+    // одного слоя: так браузеру не нужно пересчитывать стили всей страницы.
     const fine = matchMedia('(pointer: fine)').matches;
+    let mx = -3000;
+    let my = -3000;
+    let moving = false;
     const onMove = (e: PointerEvent) => {
-      document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
-      document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+      mx = e.clientX;
+      my = e.clientY;
+      if (moving) return;
+      moving = true;
+      requestAnimationFrame(() => {
+        moving = false;
+        if (lightRef.current) lightRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+      });
     };
     if (fine) addEventListener('pointermove', onMove, { passive: true });
 
@@ -58,7 +70,8 @@ export function Sky() {
         <Silk className="sky-silk" />
         <div className="sky-grain" />
       </div>
-      <div className="cursor-light" aria-hidden="true" />
+      <div className="cursor-light" ref={lightRef} aria-hidden="true" />
+      <MotionGate />
       <div className="thread" ref={threadRef} aria-hidden="true" />
     </>
   );

@@ -627,6 +627,7 @@ function ContentTab({
     hero_tag_2: settings.heroTags[1] ?? '',
     hero_tag_3: settings.heroTags[2] ?? '',
     closed_notice: settings.closedNotice,
+    pay_card: settings.payCard,
     ...Object.fromEntries(
       PROJECTS.flatMap((p) => {
         const c = settings.projects[p.slug];
@@ -646,6 +647,21 @@ function ContentTab({
   return (
     <>
       <h2>Заявки: взносы, ссылки ИП, договоры</h2>
+      <div className="team-admin">
+        <label className="full">
+          Номер карты для перевода взноса (Kaspi Gold)
+          <input
+            inputMode="numeric"
+            value={values.pay_card}
+            onChange={set('pay_card')}
+            placeholder="4400 0000 0000 0000"
+          />
+        </label>
+        <p className="hint">
+          Показывается на шаге оплаты крупно, с кнопкой копирования. Пусто — вместо карты показывается номер
+          телефона из WhatsApp-ссылки.
+        </p>
+      </div>
       {PROJECTS.map((p) => (
         <div className="team-admin" key={p.slug}>
           <div className="team-admin-top">
